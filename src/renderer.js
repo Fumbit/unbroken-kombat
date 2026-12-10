@@ -1,0 +1,1234 @@
+import { STAGE_W, STAGE_H, FLOOR_Y } from './engine.js';
+
+export class KombatRenderer {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+  }
+
+  render(engine) {
+    const ctx = this.ctx;
+    ctx.save();
+
+    // Screen Shake
+    if (engine.shakeTime > 0 && engine.shakeMag > 0) {
+      const sx = (Math.random() * 2 - 1) * engine.shakeMag;
+      const sy = (Math.random() * 2 - 1) * engine.shakeMag * 0.7;
+      ctx.translate(sx, sy);
+    }
+
+    // 1. Arena Background
+    this._drawArena(ctx, engine.elapsed);
+
+    // 2. Floor Shadows
+    for (const f of engine.fighters) {
+      this._drawShadow(ctx, f);
+    }
+
+    // 3. Fighter Afterimages
+    for (const f of engine.fighters) {
+      for (const ghost of f.afterimages) {
+        ctx.save();
+        ctx.globalAlpha = ghost.alpha * 0.45;
+        this._drawFighterBody(ctx, f, ghost.x, ghost.y, ghost.facing, true);
+        ctx.restore();
+      }
+    }
+
+    // 4. Fighters (draw attacking fighter on top)
+    const sorted = [...engine.fighters].sort((a, b) => (a.state === 'attack' ? 1 : 0) - (b.state === 'attack' ? 1 : 0));
+    for (const f of sorted) {
+      this._drawFighter(ctx, f, engine.elapsed);
+    }
+
+    // 5. Shockwaves, Particles & Floating Callouts
+    this._drawEffects(ctx, engine);
+
+    // 6. Ambient Drifting Embers (foreground layer)
+    this._drawEmbers(ctx, engine.embers);
+
+    // 7. Arcade Combat HUD & Center Banners (only in fight mode)
+    if (engine.mode === 'fight') {
+      this._drawHUD(ctx, engine);
+      this._drawComboCallouts(ctx, engine);
+      if (engine.banner.timer > 0) {
+        this._drawBanner(ctx, engine.banner);
+      }
+    }
+
+    ctx.restore();
+  }
+
+  _drawArena(ctx, time) {
+    // Moonlit dark sky gradient
+    const sky = ctx.createLinearGradient(0, 0, 0, FLOOR_Y);
+    sky.addColorStop(0, '#0a090d');
+    sky.addColorStop(0.48, '#1b1414');
+    sky.addColorStop(0.84, '#361c16');
+    sky.addColorStop(1, '#201310');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, STAGE_W, FLOOR_Y);
+
+    // Pale Blood-Gold Moon
+    const moonX = 640;
+    const moonY = 175;
+    const moonGlow = ctx.createRadialGradient(moonX, moonY, 18, moonX, moonY, 180);
+    moonGlow.addColorStop(0, 'rgba(255, 224, 175, 0.42)');
+    moonGlow.addColorStop(0.45, 'rgba(214, 122, 64, 0.14)');
+    moonGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = moonGlow;
+    ctx.fillRect(moonX - 190, moonY - 190, 380, 380);
+
+    ctx.fillStyle = '#f2dec0';
+    ctx.beginPath();
+    ctx.arc(moonX, moonY, 54, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(130, 96, 72, 0.25)';
+    ctx.beginPath();
+    ctx.arc(moonX - 16, moonY - 10, 14, 0, Math.PI * 2);
+    ctx.arc(moonX + 18, moonY + 12, 19, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Distant jagged mountains silhouette
+    ctx.fillStyle = '#140f10';
+    ctx.beginPath();
+    ctx.moveTo(0, FLOOR_Y);
+    ctx.lineTo(0, 385);
+    ctx.lineTo(145, 290);
+    ctx.lineTo(290, 360);
+    ctx.lineTo(440, 265);
+    ctx.lineTo(590, 355);
+    ctx.lineTo(750, 275);
+    ctx.lineTo(930, 350);
+    ctx.lineTo(1110, 260);
+    ctx.lineTo(1280, 340);
+    ctx.lineTo(STAGE_W, FLOOR_Y);
+    ctx.closePath();
+    ctx.fill();
+
+    // Ancient Temple Colonnade & Stone Archways
+    ctx.fillStyle = '#1b1614';
+    ctx.fillRect(0, 420, STAGE_W, FLOOR_Y - 420);
+
+    // Central Sanctum Archway
+    ctx.strokeStyle = '#332721';
+    ctx.lineWidth = 18;
+    ctx.beginPath();
+    ctx.arc(640, 440, 210, Math.PI, 0);
+    ctx.stroke();
+
+    // Pillars & Torches
+    const pillarXs = [140, 390, 890, 1140];
+    for (const px of pillarXs) {
+      const pGrad = ctx.createLinearGradient(px - 36, 0, px + 36, 0);
+      pGrad.addColorStop(0, '#130f0d');
+      pGrad.addColorStop(0.45, '#2d241e');
+      pGrad.addColorStop(1, '#120e0c');
+      ctx.fillStyle = pGrad;
+      ctx.fillRect(px - 34, 150, 68, FLOOR_Y - 150);
+
+      // Pillar capital & base trim
+      ctx.fillStyle = '#3b2e25';
+      ctx.fillRect(px - 44, 145, 88, 22);
+      ctx.fillRect(px - 42, FLOOR_Y - 26, 84, 26);
+
+      // Stone carving bands
+      ctx.strokeStyle = 'rgba(214, 164, 82, 0.2)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(px - 22, 185, 44, 380);
+    }
+
+    // Burning Braziers flanking the central sanctum
+    const brazierXs = [265, 1015];
+    for (let i = 0; i < brazierXs.length; i++) {
+      const bx = brazierXs[i];
+      const by = FLOOR_Y - 82;
+      const flicker = Math.sin(time * 13 + i * 2.4) * 5 + Math.cos(time * 21 + i) * 3;
+
+      // Warm light pool
+      const glow = ctx.createRadialGradient(bx, by - 16, 10, bx, by - 10, 220 + flicker * 4);
+      glow.addColorStop(0, 'rgba(255, 146, 48, 0.34)');
+      glow.addColorStop(0.5, 'rgba(210, 74, 24, 0.12)');
+      glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(bx - 240, by - 240, 480, 460);
+
+      // Iron Brazier Stand & Bowl
+      ctx.fillStyle = '#25201e';
+      ctx.fillRect(bx - 12, by + 18, 24, 64);
+      ctx.fillStyle = '#332a25';
+      ctx.beginPath();
+      ctx.moveTo(bx - 42, by);
+      ctx.lineTo(bx + 42, by);
+      ctx.lineTo(bx + 26, by + 24);
+      ctx.lineTo(bx - 26, by + 24);
+      ctx.closePath();
+      ctx.fill();
+
+      // Animated Multi-layer Flames
+      ctx.fillStyle = '#d94816';
+      ctx.beginPath();
+      ctx.moveTo(bx - 28, by);
+      ctx.quadraticCurveTo(bx - 12, by - 58 - flicker, bx, by - 78 - flicker * 1.3);
+      ctx.quadraticCurveTo(bx + 14, by - 54 - flicker, bx + 28, by);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#f59f2a';
+      ctx.beginPath();
+      ctx.moveTo(bx - 18, by);
+      ctx.quadraticCurveTo(bx - 6, by - 42 - flicker * 0.8, bx + flicker * 0.4, by - 56 - flicker);
+      ctx.quadraticCurveTo(bx + 8, by - 36, bx + 18, by);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#fff0b3';
+      ctx.beginPath();
+      ctx.moveTo(bx - 9, by);
+      ctx.quadraticCurveTo(bx, by - 28 - flicker * 0.5, bx + 9, by);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Courtyard Stone Floor with Perspective Slabs
+    const floorGrad = ctx.createLinearGradient(0, FLOOR_Y, 0, STAGE_H);
+    floorGrad.addColorStop(0, '#2a221d');
+    floorGrad.addColorStop(0.25, '#1d1714');
+    floorGrad.addColorStop(1, '#0e0b0a');
+    ctx.fillStyle = floorGrad;
+    ctx.fillRect(0, FLOOR_Y, STAGE_W, STAGE_H - FLOOR_Y);
+
+    // Floor Top Stone Edge Highlight
+    ctx.fillStyle = '#5c4632';
+    ctx.fillRect(0, FLOOR_Y - 3, STAGE_W, 4);
+
+    // Perspective stone tile lines
+    ctx.strokeStyle = 'rgba(255, 224, 180, 0.08)';
+    ctx.lineWidth = 2;
+    for (let i = -6; i <= 6; i++) {
+      const topX = 640 + i * 115;
+      const botX = 640 + i * 185;
+      ctx.beginPath();
+      ctx.moveTo(topX, FLOOR_Y);
+      ctx.lineTo(botX, STAGE_H);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.moveTo(0, FLOOR_Y + 34);
+    ctx.lineTo(STAGE_W, FLOOR_Y + 34);
+    ctx.moveTo(0, FLOOR_Y + 74);
+    ctx.lineTo(STAGE_W, FLOOR_Y + 74);
+    ctx.stroke();
+
+    // Warm torchlight pools on the floor
+    for (const bx of brazierXs) {
+      const pool = ctx.createRadialGradient(bx, FLOOR_Y + 12, 10, bx, FLOOR_Y + 12, 190);
+      pool.addColorStop(0, 'rgba(232, 122, 36, 0.2)');
+      pool.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = pool;
+      ctx.fillRect(bx - 200, FLOOR_Y, 400, 100);
+    }
+  }
+
+  _drawShadow(ctx, f) {
+    const heightAboveFloor = Math.max(0, FLOOR_Y - f.y);
+    const scale = Math.max(0.35, 1 - heightAboveFloor / 340);
+    ctx.save();
+    ctx.fillStyle = `rgba(0, 0, 0, ${0.52 * scale})`;
+    ctx.beginPath();
+    ctx.ellipse(f.x, FLOOR_Y + 8, (f.def.width * 0.72) * scale, 12 * scale, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  _drawFighter(ctx, f, time) {
+    ctx.save();
+
+    // Subtle ground aura for Ken Surge or Voss EX-ready
+    if (f.surgeTimer > 0) {
+      const pulse = 0.65 + Math.sin(time * 14) * 0.25;
+      const aura = ctx.createRadialGradient(f.x, f.y - 95, 18, f.x, f.y - 95, 115);
+      aura.addColorStop(0, `rgba(46, 201, 134, ${0.32 * pulse})`);
+      aura.addColorStop(0.6, `rgba(230, 186, 99, ${0.14 * pulse})`);
+      aura.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y - 95, 115, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (f.id === 'voss' && f.meter >= 50) {
+      const pulse = 0.6 + Math.sin(time * 10) * 0.25;
+      const aura = ctx.createRadialGradient(f.x, f.y - 88, 12, f.x, f.y - 88, 92);
+      aura.addColorStop(0, `rgba(85, 220, 255, ${0.22 * pulse})`);
+      aura.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y - 88, 92, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    this._drawFighterBody(ctx, f, f.x, f.y, f.facing, false);
+
+    // Ken Insulin Recharge Circular Progress Indicator above fighter
+    if (f.state === 'recharge') {
+      const pct = Math.min(1, f.stateTimer / 1.05);
+      const rx = f.x;
+      const ry = f.y - 168;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(rx, ry, 26, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(10, 16, 14, 0.85)';
+      ctx.fill();
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(rx, ry, 26, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
+      ctx.strokeStyle = '#2ec986';
+      ctx.stroke();
+
+      ctx.fillStyle = '#a8ffe0';
+      ctx.font = '800 13px "Barlow Condensed", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`${Math.round(pct * 100)}%`, rx, ry);
+      ctx.restore();
+    }
+
+    // Ken Low Meter Tactical Alert Icon above head
+    if (f.isLowMeter && f.state !== 'recharge' && f.state !== 'ko' && Math.floor(time * 6) % 2 === 0) {
+      ctx.save();
+      ctx.fillStyle = '#e03c31';
+      ctx.font = '800 16px "Barlow Condensed", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('⚠ LOW INSULIN [R]', f.x, f.y - f.def.height - 22);
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  _drawFighterBody(ctx, f, x, y, facing, isGhost) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(facing, 1);
+
+    if (f.state === 'ko') {
+      ctx.translate(0, -18);
+      ctx.rotate(-Math.PI / 2);
+      ctx.translate(0, 48);
+    } else if (f.state === 'knockdown') {
+      ctx.translate(0, -24);
+      ctx.rotate(-Math.PI / 2.3);
+      ctx.translate(0, 35);
+    }
+
+    if (f.id === 'voss') {
+      this._drawVossArticulated(ctx, f, isGhost);
+    } else {
+      this._drawKenArticulated(ctx, f, isGhost);
+    }
+
+    // Hit / Surge Flash Burst (radial glow so it blends naturally with arena)
+    if (!isGhost && f.flashTimer > 0) {
+      const glow = ctx.createRadialGradient(0, -95, 8, 0, -95, 92);
+      glow.addColorStop(0, f.flashColor);
+      glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.globalAlpha = Math.min(0.55, f.flashTimer * 3.2);
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(0, -95, 92, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  // --- VOSS: THE IRON PENDULUM (Articulated Crutch-Vaulting Striker) ---
+  _drawVossArticulated(ctx, f, isGhost) {
+    const t = f.animTime;
+    const isAttack = f.state === 'attack' && f.currentMove;
+    const moveKey = f.currentMoveKey;
+    const moveP = isAttack
+      ? Math.min(1, f.moveElapsed / (f.currentMove.startup + f.currentMove.active + f.currentMove.recovery))
+      : 0;
+    const inActive =
+      isAttack && f.moveElapsed >= f.currentMove.startup && f.moveElapsed <= f.currentMove.startup + f.currentMove.active;
+
+    let bob = Math.sin(t * 5.2) * 3.5;
+    let torsoTilt = 0.08;
+    let torsoY = -104 + bob;
+    let crouchShift = 0;
+
+    // Leg & Crutch kinematics defaults
+    let backCrutchTop = { x: -24, y: torsoY + 12 };
+    let backCrutchTip = { x: -34, y: 0 };
+    let frontCrutchTop = { x: 24, y: torsoY + 12 };
+    let frontCrutchTip = { x: 34, y: 0 };
+
+    let backFoot = { x: -14, y: -4 };
+    let frontFoot = { x: 16, y: -4 };
+    let kneeFront = { x: 18, y: -38 };
+    let kneeBack = { x: -10, y: -38 };
+
+    if (f.state === 'walk') {
+      const stride = Math.sin(t * 11);
+      bob = Math.abs(Math.cos(t * 11)) * -8;
+      torsoY = -106 + bob;
+      torsoTilt = 0.16;
+      frontCrutchTip = { x: 28 + stride * 24, y: Math.min(0, -stride * 10) };
+      backCrutchTip = { x: -26 - stride * 24, y: Math.min(0, stride * 10) };
+      frontFoot = { x: 14 - stride * 18, y: -6 - Math.max(0, -stride) * 14 };
+      backFoot = { x: -12 + stride * 18, y: -6 - Math.max(0, stride) * 14 };
+    } else if (f.state === 'crouch' || f.state === 'blockstun') {
+      crouchShift = 30;
+      torsoY = -78;
+      torsoTilt = -0.06;
+      frontCrutchTop = { x: 28, y: torsoY + 8 };
+      frontCrutchTip = { x: 42, y: -10 };
+      backCrutchTop = { x: 14, y: torsoY + 10 };
+      backCrutchTip = { x: -28, y: 0 };
+      frontFoot = { x: 18, y: -4 };
+      backFoot = { x: -16, y: -4 };
+    } else if (f.state === 'vault') {
+      torsoTilt = 0.55;
+      torsoY = -114;
+      backCrutchTop = { x: -18, y: torsoY + 16 };
+      backCrutchTip = { x: -66, y: -34 };
+      frontCrutchTop = { x: 20, y: torsoY + 14 };
+      frontCrutchTip = { x: -42, y: -22 };
+      frontFoot = { x: 34, y: -52 };
+      backFoot = { x: 10, y: -38 };
+      kneeFront = { x: 24, y: -74 };
+    } else if (f.state === 'hitstun') {
+      torsoTilt = -0.35;
+      torsoY = -98;
+      frontCrutchTip = { x: 48, y: -18 };
+      backCrutchTip = { x: -42, y: 0 };
+    } else if (f.state === 'victory') {
+      torsoTilt = -0.05;
+      torsoY = -108 + Math.sin(t * 4) * 2;
+      // Confident heroic salute raising front crutch slightly
+      frontCrutchTop = { x: 30, y: torsoY - 12 };
+      frontCrutchTip = { x: 64, y: -158 };
+      backCrutchTip = { x: -34, y: 0 };
+    } else if (isAttack) {
+      if (moveKey === 'light') {
+        // Pendulum Snap Kick: Plants both crutches firmly and whips front leg straight out!
+        torsoTilt = -0.22;
+        torsoY = -102;
+        backCrutchTip = { x: -38, y: 0 };
+        frontCrutchTip = { x: 8, y: 0 };
+        const ext = inActive ? 1 : Math.sin(moveP * Math.PI);
+        frontFoot = { x: 22 + ext * 102, y: -88 - ext * 14 };
+        kneeFront = { x: 18 + ext * 52, y: -82 };
+        backFoot = { x: -10, y: -18 };
+      } else if (moveKey === 'heavy') {
+        // Iron Arc Double Sweep: Braces firmly on crutches, swings BOTH legs forward in high-momentum arc!
+        torsoTilt = -0.42;
+        torsoY = -96;
+        backCrutchTip = { x: -44, y: 0 };
+        frontCrutchTip = { x: -12, y: 0 };
+        const ext = inActive ? 1 : Math.sin(moveP * Math.PI);
+        frontFoot = { x: 16 + ext * 136, y: -72 - ext * 26 };
+        backFoot = { x: 4 + ext * 116, y: -56 - ext * 22 };
+        kneeFront = { x: 14 + ext * 68, y: -76 };
+        kneeBack = { x: 6 + ext * 56, y: -64 };
+      } else if (moveKey === 'special1') {
+        // Vault Cyclone: Spinning helicopter aerial kick!
+        const spin = Math.sin(f.moveElapsed * 28);
+        torsoTilt = 0.25 * spin;
+        torsoY = -108;
+        frontCrutchTip = { x: 56 * spin, y: torsoY + 38 };
+        backCrutchTip = { x: -56 * spin, y: torsoY + 38 };
+        frontFoot = { x: 112 * spin, y: -72 };
+        backFoot = { x: -96 * spin, y: -84 };
+        kneeFront = { x: 56 * spin, y: -72 };
+        kneeBack = { x: -48 * spin, y: -76 };
+      } else if (moveKey === 'special2') {
+        // Pendulum Dropkick: Horizontal flying two-foot missile kick!
+        torsoTilt = -1.15;
+        torsoY = -92;
+        backCrutchTop = { x: -34, y: -96 };
+        backCrutchTip = { x: -95, y: -72 };
+        frontCrutchTop = { x: -16, y: -86 };
+        frontCrutchTip = { x: -82, y: -56 };
+        frontFoot = { x: 122, y: -86 };
+        backFoot = { x: 108, y: -68 };
+        kneeFront = { x: 64, y: -88 };
+        kneeBack = { x: 56, y: -74 };
+      }
+    }
+
+    const hipX = 0;
+    const hipY = torsoY + 40;
+    const giDark = isGhost ? '#3ec5e8' : '#262322';
+    const giTrim = isGhost ? '#8be8ff' : '#b8252a';
+    const skin = isGhost ? '#55dcff' : '#d69d75';
+    const steel = isGhost ? '#9ef0ff' : '#96adbD';
+    const steelHighlight = '#e3f4ff';
+
+    // 1. Back Forearm Crutch
+    this._drawCrutch(ctx, backCrutchTop.x, backCrutchTop.y, backCrutchTip.x, backCrutchTip.y, steel, '#3ec5e8', true);
+
+    // 2. Back Leg
+    this._drawLimb(ctx, hipX - 6, hipY, kneeBack.x, kneeBack.y, backFoot.x, backFoot.y, '#1c1a1a', '#2b2420', 14, 11);
+
+    // 3. Torso (Athletic Tapered Martial Arts Gi)
+    ctx.save();
+    ctx.translate(hipX, hipY);
+    ctx.rotate(torsoTilt);
+
+    // Flowing crimson sash belt tails
+    const sashWave = Math.sin(t * 9) * 8;
+    ctx.strokeStyle = giTrim;
+    ctx.lineWidth = 6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-4, -2);
+    ctx.quadraticCurveTo(-24, 18 + sashWave, -34, 34 + sashWave);
+    ctx.stroke();
+
+    // Torso Polygon
+    ctx.fillStyle = giDark;
+    ctx.strokeStyle = '#0d0b0a';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(-16, 4);
+    ctx.lineTo(-22, -52);
+    ctx.lineTo(24, -52);
+    ctx.lineTo(16, 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Crimson V-lapel & Belt
+    ctx.fillStyle = giTrim;
+    ctx.beginPath();
+    ctx.moveTo(-12, -52);
+    ctx.lineTo(6, -8);
+    ctx.lineTo(15, -12);
+    ctx.lineTo(-2, -52);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillRect(-17, -6, 34, 9);
+
+    // Exposed Chest V
+    ctx.fillStyle = skin;
+    ctx.beginPath();
+    ctx.moveTo(-4, -52);
+    ctx.lineTo(10, -52);
+    ctx.lineTo(5, -24);
+    ctx.closePath();
+    ctx.fill();
+
+    // Head & Swept Hair
+    ctx.fillStyle = skin;
+    ctx.beginPath();
+    ctx.arc(3, -72, 16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Windswept Dark Hair
+    ctx.fillStyle = isGhost ? '#55dcff' : '#161312';
+    ctx.beginPath();
+    ctx.moveTo(-14, -74);
+    ctx.quadraticCurveTo(-18, -96, 6, -94);
+    ctx.lineTo(22, -84);
+    ctx.lineTo(14, -76);
+    ctx.lineTo(4, -81);
+    ctx.lineTo(-10, -68);
+    ctx.closePath();
+    ctx.fill();
+
+    // Focused Eye Slit
+    if (!isGhost) {
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(8, -75, 6, 3);
+      ctx.fillStyle = '#14100e';
+      ctx.fillRect(11, -75, 3, 3);
+    }
+
+    ctx.restore();
+
+    // 4. Front Leg (Hero Kicking Leg!)
+    this._drawLimb(ctx, hipX + 6, hipY, kneeFront.x, kneeFront.y, frontFoot.x, frontFoot.y, '#262322', '#c9332b', 15, 12);
+
+    // 5. Kinetic Kick Arc Trail during active attack frames
+    if (!isGhost && inActive) {
+      ctx.save();
+      const arcColor = f.moveIsEx ? 'rgba(85, 220, 255, 0.72)' : 'rgba(232, 92, 62, 0.62)';
+      ctx.strokeStyle = arcColor;
+      ctx.lineWidth = f.moveIsEx ? 14 : 9;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      if (moveKey === 'special1') {
+        ctx.arc(0, -88, 96, -0.4, Math.PI * 1.4);
+      } else {
+        ctx.arc(16, -78, moveKey === 'heavy' ? 124 : 96, -0.75, 0.55);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 6. Front Arm & Forearm Crutch (with wrapped wrists!)
+    const shoulderX = hipX + Math.sin(torsoTilt) * 44 + 12;
+    const shoulderY = hipY - Math.cos(torsoTilt) * 44;
+    this._drawArm(ctx, shoulderX, shoulderY, frontCrutchTop.x, frontCrutchTop.y, skin, '#dfd3be');
+    this._drawCrutch(ctx, frontCrutchTop.x, frontCrutchTop.y, frontCrutchTip.x, frontCrutchTip.y, steelHighlight, '#55dcff', false);
+
+    // Shield Glint on Block
+    if (!isGhost && f.state === 'blockstun') {
+      ctx.strokeStyle = 'rgba(135, 215, 255, 0.75)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(38, -88 + crouchShift * 0.4, 34, -0.9, 0.9);
+      ctx.stroke();
+    }
+  }
+
+  _drawCrutch(ctx, tx, ty, bx, by, metalColor, tipGlow, isBack) {
+    ctx.save();
+    ctx.strokeStyle = '#0e1418';
+    ctx.lineWidth = isBack ? 9 : 11;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(tx, ty);
+    ctx.lineTo(bx, by);
+    ctx.stroke();
+
+    ctx.strokeStyle = metalColor;
+    ctx.lineWidth = isBack ? 5 : 6.5;
+    ctx.beginPath();
+    ctx.moveTo(tx, ty);
+    ctx.lineTo(bx, by);
+    ctx.stroke();
+
+    // Forearm cuff & grip bar
+    ctx.strokeStyle = '#242e36';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(tx - 8, ty - 6);
+    ctx.lineTo(tx + 8, ty - 6);
+    ctx.moveTo(tx - 6, ty + 14);
+    ctx.lineTo(tx + 10, ty + 14);
+    ctx.stroke();
+
+    // Glowing kinetic foot tip
+    ctx.fillStyle = tipGlow;
+    ctx.beginPath();
+    ctx.arc(bx, by, isBack ? 4 : 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // --- KEN: THE BEARDED COLOSSUS (Broad-Shouldered Powerhouse + Insulin Auto-Injector) ---
+  _drawKenArticulated(ctx, f, isGhost) {
+    const t = f.animTime;
+    const isAttack = f.state === 'attack' && f.currentMove;
+    const moveKey = f.currentMoveKey;
+    const moveP = isAttack
+      ? Math.min(1, f.moveElapsed / (f.currentMove.startup + f.currentMove.active + f.currentMove.recovery))
+      : 0;
+    const inActive =
+      isAttack && f.moveElapsed >= f.currentMove.startup && f.moveElapsed <= f.currentMove.startup + f.currentMove.active;
+
+    let bob = Math.sin(t * 4.2) * 3;
+    let torsoTilt = 0.06;
+    let torsoY = -114 + bob;
+    let frontHand = { x: 42, y: torsoY + 14 };
+    let backHand = { x: 18, y: torsoY + 24 };
+    let frontFoot = { x: 24, y: -4 };
+    let backFoot = { x: -24, y: -4 };
+    let kneeFront = { x: 24, y: -46 };
+    let kneeBack = { x: -18, y: -46 };
+
+    if (f.state === 'walk') {
+      const stride = Math.sin(t * 8.5);
+      bob = Math.abs(Math.cos(t * 8.5)) * -5;
+      torsoY = -114 + bob;
+      torsoTilt = 0.1;
+      frontFoot = { x: 20 + stride * 26, y: -4 - Math.max(0, stride) * 10 };
+      backFoot = { x: -20 - stride * 26, y: -4 - Math.max(0, -stride) * 10 };
+      frontHand = { x: 44 - stride * 8, y: torsoY + 14 };
+    } else if (f.state === 'crouch' || f.state === 'blockstun') {
+      torsoY = -84;
+      torsoTilt = 0.05;
+      frontHand = { x: 34, y: torsoY - 12 };
+      backHand = { x: 26, y: torsoY + 2 };
+      kneeFront = { x: 30, y: -34 };
+      kneeBack = { x: -20, y: -34 };
+    } else if (f.state === 'recharge') {
+      // Tactical one-knee brace administering auto-injector cleanly to forearm/thigh
+      torsoY = -78;
+      torsoTilt = 0.24;
+      kneeFront = { x: 26, y: -32 };
+      frontFoot = { x: 28, y: -4 };
+      kneeBack = { x: -18, y: -6 };
+      backFoot = { x: -42, y: -4 };
+      frontHand = { x: 18, y: torsoY + 34 }; // Holding emerald auto-injector to arm/thigh
+      backHand = { x: 10, y: torsoY + 42 };
+    } else if (f.state === 'hitstun') {
+      torsoTilt = -0.32;
+      torsoY = -108;
+      frontHand = { x: 10, y: torsoY - 8 };
+    } else if (f.state === 'victory') {
+      torsoY = -118 + Math.sin(t * 4) * 2;
+      frontHand = { x: 38, y: torsoY - 62 };
+      backHand = { x: -32, y: torsoY - 56 };
+    } else if (isAttack) {
+      if (moveKey === 'light') {
+        const ext = inActive ? 1 : Math.sin(moveP * Math.PI);
+        torsoTilt = 0.18 * ext;
+        frontHand = { x: 36 + ext * 74, y: torsoY + 2 };
+        backHand = { x: -6, y: torsoY + 18 };
+      } else if (moveKey === 'heavy') {
+        // Earthshaker Haymaker!
+        const ext = inActive ? 1 : moveP < 0.35 ? -0.5 : Math.sin(moveP * Math.PI);
+        torsoTilt = 0.32 * ext;
+        frontHand = { x: 34 + ext * 98, y: torsoY - 6 + ext * 12 };
+        backHand = { x: -24, y: torsoY + 20 };
+      } else if (moveKey === 'special1') {
+        // Titan Shoulder Charge!
+        torsoTilt = 0.48;
+        torsoY = -104;
+        frontHand = { x: 32, y: torsoY + 18 };
+        backHand = { x: -24, y: torsoY + 16 };
+        frontFoot = { x: 32, y: -12 };
+        backFoot = { x: -36, y: -4 };
+      } else if (moveKey === 'special2') {
+        // Seismic Ground Slam!
+        const slam = f.moveElapsed >= f.currentMove.startup ? 1 : 0;
+        torsoTilt = slam ? 0.56 : -0.25;
+        torsoY = slam ? -82 : -122;
+        frontHand = slam ? { x: 64, y: -12 } : { x: 18, y: torsoY - 58 };
+        backHand = slam ? { x: 48, y: -12 } : { x: -4, y: torsoY - 54 };
+      }
+    }
+
+    const hipX = 0;
+    const hipY = torsoY + 46;
+    const skin = isGhost ? '#f0b865' : '#d7a078';
+    const vest = isGhost ? '#e87a24' : '#35241a';
+    const pants = isGhost ? '#d6a452' : '#242120';
+
+    // 1. Back Leg
+    this._drawLimb(ctx, hipX - 10, hipY, kneeBack.x, kneeBack.y, backFoot.x, backFoot.y, pants, '#1e1815', 20, 16);
+
+    // 2. Back Arm & Gauntlet
+    const bShX = hipX - 16;
+    const bShY = torsoY + 2;
+    this._drawKenArm(ctx, bShX, bShY, backHand.x, backHand.y, skin, isGhost);
+
+    // 3. Front Leg
+    this._drawLimb(ctx, hipX + 10, hipY, kneeFront.x, kneeFront.y, frontFoot.x, frontFoot.y, '#2e2927', '#2b2019', 21, 17);
+
+    // 4. Massive Broad Torso & Leather Vest
+    ctx.save();
+    ctx.translate(hipX, hipY);
+    ctx.rotate(torsoTilt);
+
+    ctx.fillStyle = skin;
+    ctx.strokeStyle = '#120b08';
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.moveTo(-24, 6);
+    ctx.lineTo(-34, -58);
+    ctx.lineTo(34, -58);
+    ctx.lineTo(24, 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Dark Leather Battle Vest
+    ctx.fillStyle = vest;
+    ctx.beginPath();
+    ctx.moveTo(-25, 4);
+    ctx.lineTo(-34, -56);
+    ctx.lineTo(-8, -56);
+    ctx.lineTo(-10, 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(25, 4);
+    ctx.lineTo(34, -56);
+    ctx.lineTo(10, -56);
+    ctx.lineTo(12, 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Heavy Belt & Brass Buckle
+    ctx.fillStyle = '#1c1512';
+    ctx.fillRect(-26, -4, 52, 12);
+    ctx.fillStyle = '#d6a452';
+    ctx.fillRect(-4, -3, 14, 10);
+
+    // Chest Harness + Glowing Emerald/Amber Tactical Auto-Injector Holster
+    ctx.strokeStyle = '#1c1714';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(-22, -52);
+    ctx.lineTo(22, -6);
+    ctx.stroke();
+
+    if (!isGhost && f.state !== 'recharge') {
+      const meterGlow = f.isLowMeter ? '#e03c31' : '#2ec986';
+      ctx.fillStyle = '#687b87';
+      ctx.fillRect(6, -34, 10, 22);
+      ctx.fillStyle = meterGlow;
+      ctx.fillRect(8, -30, 6, 12);
+    }
+
+    // Bald Muscular Head
+    ctx.fillStyle = skin;
+    ctx.beginPath();
+    ctx.arc(3, -78, 19, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Bald Head Highlight
+    if (!isGhost) {
+      ctx.fillStyle = 'rgba(255, 238, 214, 0.38)';
+      ctx.beginPath();
+      ctx.ellipse(-2, -90, 9, 4, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Thick Sculpted Dark Beard!
+    ctx.fillStyle = isGhost ? '#e87a24' : '#241914';
+    ctx.beginPath();
+    ctx.moveTo(-12, -74);
+    ctx.quadraticCurveTo(4, -68, 22, -74);
+    ctx.quadraticCurveTo(22, -52, 6, -48);
+    ctx.quadraticCurveTo(-12, -52, -12, -74);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Fierce Brow & Eye
+    if (!isGhost) {
+      ctx.strokeStyle = '#241711';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(6, -84);
+      ctx.lineTo(18, -81);
+      ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(10, -80, 6, 3);
+      ctx.fillStyle = '#14100e';
+      ctx.fillRect(13, -80, 3, 3);
+    }
+
+    ctx.restore();
+
+    // 5. Front Arm & Studded Iron Gauntlet
+    const fShX = hipX + Math.sin(torsoTilt) * 48 + 18;
+    const fShY = hipY - Math.cos(torsoTilt) * 48;
+    this._drawKenArm(ctx, fShX, fShY, frontHand.x, frontHand.y, skin, isGhost);
+
+    // Draw Glowing Auto-Injector in hand during Recharge!
+    if (!isGhost && f.state === 'recharge') {
+      ctx.save();
+      ctx.translate(frontHand.x + 4, frontHand.y - 4);
+      ctx.rotate(0.5);
+      ctx.fillStyle = '#8aa0ad';
+      ctx.fillRect(-5, -18, 10, 30);
+      ctx.fillStyle = '#2ec986';
+      ctx.fillRect(-3, -12, 6, 16);
+      ctx.fillStyle = '#a8ffe0';
+      ctx.beginPath();
+      ctx.arc(0, 12, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Heavy Punch / Charge Impact Aura
+    if (!isGhost && inActive) {
+      ctx.save();
+      ctx.strokeStyle = f.surgeTimer > 0 ? 'rgba(46, 201, 134, 0.78)' : 'rgba(232, 122, 36, 0.72)';
+      ctx.lineWidth = moveKey === 'heavy' || moveKey === 'special1' ? 14 : 8;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      if (moveKey === 'special1') {
+        ctx.arc(36, -102, 58, -1.1, 1.1);
+      } else {
+        ctx.arc(frontHand.x - 16, frontHand.y, 44, -0.9, 0.9);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  _drawKenArm(ctx, sx, sy, hx, hy, skin, isGhost) {
+    ctx.save();
+    ctx.strokeStyle = '#140c08';
+    ctx.lineWidth = 22;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(hx, hy);
+    ctx.stroke();
+
+    ctx.strokeStyle = skin;
+    ctx.lineWidth = 17;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(hx, hy);
+    ctx.stroke();
+
+    // Heavy Iron-Studded Gauntlet Fist
+    ctx.fillStyle = isGhost ? '#f0b865' : '#3a3837';
+    ctx.strokeStyle = '#0d0b0a';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(hx, hy, 15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    if (!isGhost) {
+      ctx.fillStyle = '#d6a452';
+      ctx.beginPath();
+      ctx.arc(hx + 6, hy - 5, 3, 0, Math.PI * 2);
+      ctx.arc(hx + 9, hy + 1, 3, 0, Math.PI * 2);
+      ctx.arc(hx + 6, hy + 7, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  _drawArm(ctx, sx, sy, hx, hy, skin, wrapColor) {
+    ctx.save();
+    const mx = (sx + hx) / 2;
+    const my = (sy + hy) / 2 + 6;
+    ctx.strokeStyle = '#120b08';
+    ctx.lineWidth = 15;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(mx, my);
+    ctx.lineTo(hx, hy);
+    ctx.stroke();
+
+    ctx.strokeStyle = skin;
+    ctx.lineWidth = 11;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(mx, my);
+    ctx.stroke();
+
+    ctx.strokeStyle = wrapColor;
+    ctx.lineWidth = 11;
+    ctx.beginPath();
+    ctx.moveTo(mx, my);
+    ctx.lineTo(hx, hy);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  _drawLimb(ctx, hx, hy, kx, ky, fx, fy, clothColor, bootColor, upperW, lowerW) {
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // Outline
+    ctx.strokeStyle = '#0c0a09';
+    ctx.lineWidth = upperW + 4;
+    ctx.beginPath();
+    ctx.moveTo(hx, hy);
+    ctx.lineTo(kx, ky);
+    ctx.lineTo(fx, fy);
+    ctx.stroke();
+
+    // Upper pant leg
+    ctx.strokeStyle = clothColor;
+    ctx.lineWidth = upperW;
+    ctx.beginPath();
+    ctx.moveTo(hx, hy);
+    ctx.lineTo(kx, ky);
+    ctx.stroke();
+
+    // Lower shin & boot
+    ctx.strokeStyle = clothColor;
+    ctx.lineWidth = lowerW;
+    ctx.beginPath();
+    ctx.moveTo(kx, ky);
+    ctx.lineTo(fx, fy);
+    ctx.stroke();
+
+    // Reinforced Combat Boot
+    ctx.fillStyle = bootColor;
+    ctx.strokeStyle = '#0c0a09';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(fx + 6, fy, 13, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  _drawEffects(ctx, engine) {
+    // Shockwaves
+    for (const s of engine.shockwaves) {
+      const alpha = Math.max(0, s.life / s.maxLife);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = s.color;
+      ctx.lineWidth = s.lineWidth * alpha;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Impact Sparks & Particles
+    for (const p of engine.particles) {
+      const alpha = Math.max(0, p.life / p.maxLife);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size * alpha + 0.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Floating Combat Callouts
+    for (const c of engine.callouts) {
+      const alpha = Math.min(1, (c.life / c.maxLife) * 1.4);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.font = '800 22px "Barlow Condensed", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#0a0807';
+      ctx.strokeText(c.text, c.x, c.y);
+      ctx.fillStyle = c.color;
+      ctx.fillText(c.text, c.x, c.y);
+      ctx.restore();
+    }
+  }
+
+  _drawEmbers(ctx, embers) {
+    ctx.save();
+    for (const e of embers) {
+      ctx.globalAlpha = e.alpha;
+      ctx.fillStyle = '#ff9a3c';
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // --- CLASSIC 90s ARCADE HUD ---
+  _drawHUD(ctx, engine) {
+    const p1 = engine.fighters[0];
+    const p2 = engine.fighters[1];
+    const barW = 475;
+    const barH = 30;
+    const topY = 30;
+
+    // Timer Box (Center)
+    ctx.save();
+    ctx.fillStyle = 'rgba(18, 14, 12, 0.94)';
+    ctx.strokeStyle = '#c89748';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(640 - 44, topY - 8, 88, 66, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = engine.roundTimer <= 15 ? '#e03c31' : '#f4e6cc';
+    ctx.font = '900 38px "Cinzel", serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(Math.ceil(engine.roundTimer)).padStart(2, '0'), 640, topY + 20);
+
+    ctx.fillStyle = '#c89748';
+    ctx.font = '700 12px "Barlow Condensed", sans-serif';
+    ctx.fillText(`ROUND ${engine.round}`, 640, topY + 46);
+    ctx.restore();
+
+    // Draw P1 (Left) & P2 (Right) Bars
+    this._drawFighterBar(ctx, p1, 640 - 58 - barW, topY, barW, barH, true, engine.wins[0], engine.elapsed);
+    this._drawFighterBar(ctx, p2, 640 + 58, topY, barW, barH, false, engine.wins[1], engine.elapsed);
+  }
+
+  _drawFighterBar(ctx, f, x, y, w, h, isLeft, roundWins, time) {
+    ctx.save();
+
+    // Health Bar Background
+    ctx.fillStyle = 'rgba(14, 11, 10, 0.9)';
+    ctx.fillRect(x, y, w, h);
+
+    // Delayed Damage Trail (Gold)
+    const dispPct = Math.max(0, f.displayHp / f.maxHp);
+    const hpPct = Math.max(0, f.hp / f.maxHp);
+
+    ctx.fillStyle = '#d6a452';
+    if (isLeft) {
+      ctx.fillRect(x + w * (1 - dispPct), y + 2, w * dispPct, h - 4);
+    } else {
+      ctx.fillRect(x, y + 2, w * dispPct, h - 4);
+    }
+
+    // Active Health Fill (Deep Crimson -> Ember)
+    const hpGrad = ctx.createLinearGradient(x, y, x, y + h);
+    if (hpPct < 0.25) {
+      hpGrad.addColorStop(0, '#ff4d3d');
+      hpGrad.addColorStop(1, '#9e1313');
+    } else {
+      hpGrad.addColorStop(0, '#d8382c');
+      hpGrad.addColorStop(1, '#7c1414');
+    }
+    ctx.fillStyle = hpGrad;
+    if (isLeft) {
+      ctx.fillRect(x + w * (1 - hpPct), y + 2, w * hpPct, h - 4);
+    } else {
+      ctx.fillRect(x, y + 2, w * hpPct, h - 4);
+    }
+
+    // Bronze Frame
+    ctx.strokeStyle = '#c89748';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(x, y, w, h);
+
+    // Fighter Name & Round Win Medallions
+    ctx.font = '800 22px "Cinzel", serif';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = '#f6ead6';
+    ctx.strokeStyle = '#090706';
+    ctx.lineWidth = 4;
+    const nameX = isLeft ? x + 4 : x + w - 4;
+    ctx.textAlign = isLeft ? 'left' : 'right';
+    ctx.strokeText(f.def.name, nameX, y + h + 8);
+    ctx.fillText(f.def.name, nameX, y + h + 8);
+
+    // Round Win Orbs
+    for (let i = 0; i < 2; i++) {
+      const orbX = isLeft ? x + w - 16 - i * 24 : x + 16 + i * 24;
+      const orbY = y + h + 18;
+      ctx.beginPath();
+      ctx.arc(orbX, orbY, 8, 0, Math.PI * 2);
+      ctx.fillStyle = i < roundWins ? '#e6ba63' : 'rgba(28, 22, 18, 0.85)';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#c89748';
+      ctx.stroke();
+    }
+
+    // Secondary Fighter-Specific Meter (Momentum for Voss / Insulin Meter for Ken)
+    const mW = 290;
+    const mH = 14;
+    const mX = isLeft ? x : x + w - mW;
+    const mY = y + h + 38;
+    const mPct = Math.max(0, Math.min(1, f.meter / f.maxMeter));
+
+    ctx.fillStyle = 'rgba(12, 10, 9, 0.88)';
+    ctx.fillRect(mX, mY, mW, mH);
+
+    let mColor = f.def.meterColor;
+    if (f.def.meterType === 'metabolic') {
+      if (f.surgeTimer > 0) mColor = '#5ef2b2';
+      else if (f.meter < 25) mColor = Math.floor(time * 8) % 2 === 0 ? '#e03c31' : '#f09436';
+      else if (f.meter < 50) mColor = '#e6a83a';
+    } else if (f.meter >= 50) {
+      mColor = '#55dcff';
+    }
+
+    ctx.fillStyle = mColor;
+    if (isLeft) {
+      ctx.fillRect(mX + 1, mY + 1, (mW - 2) * mPct, mH - 2);
+    } else {
+      const fillW = (mW - 2) * mPct;
+      ctx.fillRect(mX + mW - 1 - fillW, mY + 1, fillW, mH - 2);
+    }
+
+    ctx.strokeStyle = 'rgba(214, 164, 82, 0.55)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(mX, mY, mW, mH);
+
+    // Meter Label & Status Hint
+    ctx.font = '700 13px "Barlow Condensed", sans-serif';
+    ctx.textAlign = isLeft ? 'left' : 'right';
+    ctx.textBaseline = 'top';
+    let label = `${f.def.meterName} ${Math.round(f.meter)}%`;
+    if (f.def.meterType === 'metabolic') {
+      if (f.surgeTimer > 0) label = `INSULIN SURGE ACTIVE (+18% DMG)`;
+      else if (f.meter < 25) label = `⚠ LOW INSULIN — PRESS [R] TO RECHARGE`;
+    } else if (f.meter >= 50) {
+      label = `MOMENTUM ${Math.round(f.meter)}% — EX SPECIAL READY`;
+    }
+    ctx.fillStyle = f.isLowMeter ? '#ff6a52' : f.surgeTimer > 0 ? '#5ef2b2' : '#d8ccb8';
+    ctx.fillText(label, isLeft ? mX : mX + mW, mY + mH + 4);
+
+    ctx.restore();
+  }
+
+  _drawComboCallouts(ctx, engine) {
+    engine.fighters.forEach((f, idx) => {
+      if (f.comboCount >= 2 && f.comboDisplayTimer > 0) {
+        const isLeft = idx === 0;
+        const cx = isLeft ? 130 : STAGE_W - 130;
+        const cy = 205;
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.font = '900 44px "Cinzel", serif';
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = '#120a08';
+        ctx.strokeText(`${f.comboCount}`, cx, cy);
+        ctx.fillStyle = '#e6ba63';
+        ctx.fillText(`${f.comboCount}`, cx, cy);
+
+        ctx.font = '800 18px "Barlow Condensed", sans-serif';
+        ctx.strokeText('HIT KOMBO!', cx, cy + 26);
+        ctx.fillStyle = '#e03c31';
+        ctx.fillText('HIT KOMBO!', cx, cy + 26);
+        ctx.restore();
+      }
+    });
+  }
+
+  _drawBanner(ctx, banner) {
+    const progress = 1 - banner.timer / banner.maxTimer;
+    const scale = progress < 0.14 ? 0.7 + (progress / 0.14) * 0.38 : 1.0 + Math.sin(progress * Math.PI) * 0.04;
+    const alpha = banner.timer < 0.2 ? banner.timer / 0.2 : 1;
+
+    ctx.save();
+    ctx.translate(640, 295);
+    ctx.scale(scale, scale);
+    ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+
+    // Dramatic dark band behind text
+    ctx.fillStyle = 'rgba(10, 8, 7, 0.72)';
+    ctx.fillRect(-420, -64, 840, banner.subtext ? 128 : 96);
+    ctx.strokeStyle = 'rgba(214, 164, 82, 0.65)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-420, -64);
+    ctx.lineTo(420, -64);
+    ctx.moveTo(-420, banner.subtext ? 64 : 32);
+    ctx.lineTo(420, banner.subtext ? 64 : 32);
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 72px "Cinzel", serif';
+    ctx.lineWidth = 8;
+    ctx.strokeStyle = '#1b0907';
+    ctx.strokeText(banner.text, 0, banner.subtext ? -12 : -14);
+    ctx.fillStyle = banner.color;
+    ctx.fillText(banner.text, 0, banner.subtext ? -12 : -14);
+
+    if (banner.subtext) {
+      ctx.font = '800 22px "Barlow Condensed", sans-serif';
+      ctx.fillStyle = '#f2ebe0';
+      ctx.fillText(banner.subtext, 0, 36);
+    }
+
+    ctx.restore();
+  }
+}

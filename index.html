@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>UNBROKEN KOMBAT — Arcade Fighting Game</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%2317120f'/%3E%3Crect x='3' y='3' width='58' height='58' rx='8' fill='none' stroke='%23d6a452' stroke-width='3'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23e03c31'%3E%E2%9A%94%3C/text%3E%3C/svg%3E" />
+  <meta name="description" content="Unbroken Kombat — A 90s arcade-style 2D browser fighting game featuring Voss, the crutch-vaulting striker, and Ken, the powerhouse brawler with a tactical insulin recharge system." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Cinzel:wght@700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="arcade-shell" class="arcade-shell">
+    <!-- Top Arcade Utility Bar -->
+    <header class="top-bar">
+      <div class="brand-lockup">
+        <span class="brand-emblem" aria-hidden="true">⚔</span>
+        <span class="brand-name">UNBROKEN KOMBAT</span>
+      </div>
+      <div class="top-controls">
+        <button id="btn-audio" class="util-btn" type="button" aria-label="Toggle Audio">
+          <span class="btn-icon" id="audio-icon">🔊</span>
+          <span id="audio-label">SOUND ON</span>
+        </button>
+        <button id="btn-moves" class="util-btn" type="button" aria-label="Show Controls and Move List">
+          <span class="btn-icon">📜</span>
+          <span>MOVES &amp; KEYS</span>
+        </button>
+        <button id="btn-menu" class="util-btn hidden" type="button" aria-label="Return to Menu">
+          <span>MAIN MENU</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Stage Frame (16:9 responsive viewport) -->
+    <main class="stage-frame" id="stage-frame">
+      <!-- Live 2D Game Canvas (runs attract background on menu + full combat during match) -->
+      <canvas id="game-canvas" width="1280" height="720" aria-label="Unbroken Kombat Arena"></canvas>
+
+      <!-- Subtle CRT scanline texture overlay -->
+      <div class="crt-overlay" aria-hidden="true"></div>
+
+      <!-- SCREEN 1: TITLE SCREEN -->
+      <section id="screen-title" class="overlay-screen screen-title">
+        <div class="title-content">
+          <p class="title-eyebrow">ENTER THE IRON SANCTUM</p>
+          <h1 class="game-logo">
+            <span class="logo-top">UNBROKEN</span>
+            <span class="logo-bottom">KOMBAT</span>
+          </h1>
+          <p class="title-tagline">
+            Two relentless warriors. Zero excuses. Choose your fighter and claim the sanctum.
+          </p>
+
+          <div class="mode-buttons">
+            <button id="btn-mode-1p" class="arcade-btn primary" type="button">
+              <span class="btn-title">1P ARCADE VS CPU</span>
+              <span class="btn-sub">Battle the Sanctum AI</span>
+            </button>
+            <button id="btn-mode-2p" class="arcade-btn secondary" type="button">
+              <span class="btn-title">2P LOCAL VERSUS</span>
+              <span class="btn-sub">Shared Keyboard Duel</span>
+            </button>
+          </div>
+
+          <div class="difficulty-row" id="difficulty-row">
+            <span class="diff-label">CPU LEVEL:</span>
+            <div class="diff-pills" role="radiogroup" aria-label="CPU Difficulty">
+              <button class="diff-btn" data-diff="novice" type="button">NOVICE</button>
+              <button class="diff-btn active" data-diff="warrior" type="button">WARRIOR</button>
+              <button class="diff-btn" data-diff="master" type="button">MASTER</button>
+            </div>
+          </div>
+
+          <p class="press-hint">Press <strong>ENTER</strong> or click a mode to begin — Music &amp; SFX start on click</p>
+        </div>
+      </section>
+
+      <!-- SCREEN 2: CHARACTER SELECT -->
+      <section id="screen-select" class="overlay-screen screen-select hidden">
+        <div class="select-header">
+          <h2 class="select-title">CHOOSE YOUR FIGHTER</h2>
+          <p class="select-subtitle" id="select-subtitle">PLAYER 1 — SELECT WARRIOR</p>
+        </div>
+
+        <div class="roster-grid" id="roster-grid">
+          <!-- Populated dynamically by main.js with Voss & Ken cards -->
+        </div>
+
+        <div class="select-footer">
+          <div class="matchup-summary" id="matchup-summary">
+            <div class="slot-badge p1-slot" id="slot-p1">
+              <span class="slot-tag">P1</span>
+              <span class="slot-name" id="slot-p1-name">VOSS</span>
+            </div>
+            <span class="vs-divider">VS</span>
+            <div class="slot-badge p2-slot" id="slot-p2">
+              <span class="slot-tag" id="slot-p2-tag">CPU</span>
+              <span class="slot-name" id="slot-p2-name">KEN</span>
+            </div>
+          </div>
+
+          <div class="select-actions">
+            <button id="btn-back-title" class="arcade-btn ghost" type="button">BACK</button>
+            <button id="btn-start-fight" class="arcade-btn primary" type="button">FIGHT!</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 3: VS SPLASH -->
+      <section id="screen-vs" class="overlay-screen screen-vs hidden" aria-live="polite">
+        <div class="vs-card left" id="vs-left"></div>
+        <div class="vs-center">
+          <div class="vs-emblem">VS</div>
+          <div class="vs-arena-label">THE IRON SANCTUM</div>
+        </div>
+        <div class="vs-card right" id="vs-right"></div>
+      </section>
+
+      <!-- SCREEN 4: MATCH RESULT OVERLAY -->
+      <section id="screen-result" class="overlay-screen screen-result hidden" aria-live="polite">
+        <div class="result-panel">
+          <p class="result-eyebrow" id="result-eyebrow">MATCH COMPLETE</p>
+          <h2 class="result-winner" id="result-winner">VOSS WINS</h2>
+          <p class="result-quote" id="result-quote">"Steel bends. Willpower doesn't."</p>
+          <div class="result-stats" id="result-stats"></div>
+          <div class="result-actions">
+            <button id="btn-rematch" class="arcade-btn primary" type="button">REMATCH</button>
+            <button id="btn-change-fighters" class="arcade-btn secondary" type="button">FIGHTER SELECT</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- MODAL: CONTROLS & MOVE LIST -->
+      <div id="modal-moves" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-moves-title">
+        <div class="modal-card">
+          <div class="modal-header">
+            <h2 id="modal-moves-title">KOMBAT CONTROLS &amp; MOVES</h2>
+            <button id="btn-close-moves" class="close-btn" type="button" aria-label="Close">✕</button>
+          </div>
+          <div class="modal-body">
+            <div class="controls-columns">
+              <div class="control-group">
+                <h3>PLAYER 1 (OR 1P SOLO)</h3>
+                <ul class="key-list">
+                  <li><kbd>A</kbd> / <kbd>D</kbd> <span>Move (Hold Back to Block)</span></li>
+                  <li><kbd>W</kbd> / <kbd>S</kbd> <span>Jump / Crouch Guard</span></li>
+                  <li><kbd>F</kbd> <span>Light Attack</span></li>
+                  <li><kbd>G</kbd> <span>Heavy Attack</span></li>
+                  <li><kbd>H</kbd> <span>Special 1</span></li>
+                  <li><kbd>T</kbd> <span>Special 2</span></li>
+                  <li><kbd>R</kbd> or <kbd>Space</kbd> <span>Signature Tech / Recharge</span></li>
+                </ul>
+                <p class="solo-note">In 1P vs CPU, Arrow Keys + <kbd>Z</kbd> <kbd>X</kbd> <kbd>C</kbd> <kbd>V</kbd> <kbd>Space</kbd> also work!</p>
+              </div>
+              <div class="control-group">
+                <h3>PLAYER 2 (LOCAL VERSUS)</h3>
+                <ul class="key-list">
+                  <li><kbd>←</kbd> / <kbd>→</kbd> <span>Move (Hold Back to Block)</span></li>
+                  <li><kbd>↑</kbd> / <kbd>↓</kbd> <span>Jump / Crouch Guard</span></li>
+                  <li><kbd>J</kbd> <span>Light Attack</span></li>
+                  <li><kbd>K</kbd> <span>Heavy Attack</span></li>
+                  <li><kbd>L</kbd> <span>Special 1</span></li>
+                  <li><kbd>I</kbd> <span>Special 2</span></li>
+                  <li><kbd>U</kbd> <span>Signature Tech / Recharge</span></li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="fighter-move-cards">
+              <div class="move-card">
+                <h4>VOSS — THE IRON PENDULUM</h4>
+                <p><strong>Light (F):</strong> Pendulum Snap Kick — fast long-reach poke.</p>
+                <p><strong>Heavy (G):</strong> Iron Arc Sweep — double-leg twin-boot launch off planted crutches.</p>
+                <p><strong>Special 1 (H):</strong> Vault Cyclone — spinning rising multi-kick anti-air.</p>
+                <p><strong>Special 2 (T):</strong> Pendulum Dropkick — full-screen flying missile kick.</p>
+                <p><strong>Tech (R):</strong> Crutch Vault Dash — burst-vault with evasion frames &amp; Momentum boost.</p>
+              </div>
+              <div class="move-card">
+                <h4>KEN — THE BEARDED COLOSSUS</h4>
+                <p><strong>Light (F):</strong> Colossus Cross — heavy punch with high hitstun.</p>
+                <p><strong>Heavy (G):</strong> Earthshaker Haymaker — devastating blow (drains Metabolic Meter).</p>
+                <p><strong>Special 1 (H):</strong> Titan Charge — armored bull-rush shoulder tackle.</p>
+                <p><strong>Special 2 (T):</strong> Seismic Slam — ground-shattering shockwave smash.</p>
+                <p><strong>Recharge (R):</strong> Insulin Recharge — brace briefly to inject &amp; restore 100% Meter + Surge shockwave!</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Quick Controls Bar & Touch Pad (Touch pad auto-shown on coarse pointer / small screen) -->
+    <footer class="bottom-strip">
+      <div class="quick-legend" id="quick-legend">
+        <span><kbd>A/D</kbd> Move &amp; Block</span>
+        <span><kbd>W</kbd> Jump</span>
+        <span><kbd>F</kbd> Light</span>
+        <span><kbd>G</kbd> Heavy</span>
+        <span><kbd>H</kbd> Special 1</span>
+        <span><kbd>T</kbd> Special 2</span>
+        <span><kbd>R</kbd> Tech / Recharge</span>
+      </div>
+
+      <!-- Mobile / Touch On-Screen Arcade Pad -->
+      <div class="touch-pad" id="touch-pad" aria-label="Touch Controls">
+        <div class="touch-dpad">
+          <button class="t-btn" data-action="left" type="button">◀</button>
+          <button class="t-btn" data-action="up" type="button">▲</button>
+          <button class="t-btn" data-action="down" type="button">▼</button>
+          <button class="t-btn" data-action="right" type="button">▶</button>
+        </div>
+        <div class="touch-actions">
+          <button class="t-btn atk" data-action="light" type="button">L</button>
+          <button class="t-btn atk" data-action="heavy" type="button">H</button>
+          <button class="t-btn sp" data-action="special1" type="button">SP1</button>
+          <button class="t-btn sp" data-action="special2" type="button">SP2</button>
+          <button class="t-btn tech" data-action="tech" type="button">TECH</button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
