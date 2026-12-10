@@ -450,6 +450,73 @@ class ArcadeAudio {
     });
   }
 
+  playSonicCry(heavy = false) {
+    this.init();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const dur = heavy ? 0.36 : 0.24;
+    const freqs = heavy ? [320, 480, 740] : [380, 560];
+    freqs.forEach((f, idx) => {
+      const osc = this.ctx.createOscillator();
+      const filter = this.ctx.createBiquadFilter();
+      const gain = this.ctx.createGain();
+      osc.type = idx === 0 ? 'sawtooth' : 'triangle';
+      osc.frequency.setValueAtTime(f * 0.88, now);
+      osc.frequency.exponentialRampToValueAtTime(f * 1.38, now + dur * 0.45);
+      osc.frequency.exponentialRampToValueAtTime(f * 0.96, now + dur);
+
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(950, now);
+      filter.Q.value = 1.8;
+
+      gain.gain.setValueAtTime((heavy ? 0.24 : 0.18) / (idx + 1), now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.sfxGain);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    });
+  }
+
+  playShoeThrow() {
+    this.init();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(620, now);
+    osc.frequency.exponentialRampToValueAtTime(240, now + 0.14);
+    gain.gain.setValueAtTime(0.32, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+    osc.connect(gain);
+    gain.connect(this.sfxGain);
+    osc.start(now);
+    osc.stop(now + 0.16);
+    this.playWhoosh(1.35);
+  }
+
+  playWarmUp() {
+    this.init();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    [330, 415.3, 493.88].forEach((freq, idx) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      const t = now + idx * 0.04;
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.18, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+      osc.connect(gain);
+      gain.connect(this.sfxGain);
+      osc.start(t);
+      osc.stop(t + 0.24);
+    });
+  }
+
   playKO() {
     this.init();
     if (!this.ctx) return;

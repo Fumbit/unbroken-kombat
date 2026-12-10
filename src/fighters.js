@@ -352,6 +352,198 @@ export const FIGHTERS = {
       </svg>
     `,
   },
+
+  shanet: {
+    id: 'shanet',
+    name: 'SHANET',
+    epithet: 'THE SONIC FORCE',
+    style: 'Sonic Cry & Retrievable Shoe Zoner',
+    description:
+      'A commanding powerhouse in glasses who shatters guards with booming sonic yells and launches retrievable shoes across the arena—just keep her warm by the corner Space Heaters.',
+    signatureLabel: 'SPACE HEATER WARMTH & SHOE RECOVERY',
+    signatureDesc:
+      'Yells & Shoe Throws drain Warmth. Return to either corner Space Heater to warm back up, and press [R] or walk over dropped shoes to recover them.',
+    quote: '"Turn the heat up—and duck."',
+    maxHp: 1080,
+    walkSpeed: 278,
+    jumpVel: -705,
+    width: 86,
+    height: 180,
+    meterName: 'WARMTH',
+    meterType: 'warmth',
+    meterColor: '#f27824',
+    accentColor: '#e6ba63',
+    stats: {
+      power: 88,
+      speed: 72,
+      reach: 98,
+      resilience: 90,
+    },
+    moves: {
+      light: {
+        name: 'Sharp Palm Snap',
+        startup: 0.12,
+        active: 0.12,
+        recovery: 0.16,
+        damage: 64,
+        chip: 10,
+        hitstun: 0.3,
+        blockstun: 0.16,
+        knockbackX: 180,
+        knockbackY: -60,
+        range: 108,
+        height: 48,
+        offsetY: -112,
+        heavy: false,
+        meterGain: 0,
+        meterCost: 0,
+      },
+      heavy: {
+        name: 'Booming Sonic Shout',
+        startup: 0.19,
+        active: 0.18,
+        recovery: 0.25,
+        damage: 124,
+        chip: 22,
+        hitstun: 0.44,
+        blockstun: 0.24,
+        knockbackX: 390,
+        knockbackY: -165,
+        range: 215,
+        height: 92,
+        offsetY: -118,
+        heavy: true,
+        isSonic: true,
+        meterGain: 0,
+        meterCost: 14,
+      },
+      special1: {
+        name: 'Acoustic Megaphone Roar',
+        startup: 0.22,
+        active: 0.28,
+        recovery: 0.3,
+        damage: 152,
+        chip: 30,
+        hitstun: 0.54,
+        blockstun: 0.28,
+        knockbackX: 510,
+        knockbackY: -220,
+        range: 340,
+        height: 122,
+        offsetY: -116,
+        heavy: true,
+        isSonic: true,
+        meterGain: 0,
+        meterCost: 24,
+      },
+      special2: {
+        name: 'Flying Shoe Toss',
+        startup: 0.16,
+        active: 0.14,
+        recovery: 0.24,
+        damage: 118,
+        chip: 20,
+        hitstun: 0.42,
+        blockstun: 0.22,
+        knockbackX: 320,
+        knockbackY: -160,
+        range: 64,
+        height: 52,
+        offsetY: -108,
+        heavy: true,
+        isShoeThrow: true,
+        meterGain: 0,
+        meterCost: 16,
+      },
+    },
+    portraitSvg: `
+      <svg viewBox="0 0 260 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ShaNet portrait">
+        <defs>
+          <radialGradient id="shaBg" cx="50%" cy="38%" r="72%">
+            <stop offset="0%" stop-color="#5a2619"/>
+            <stop offset="56%" stop-color="#211311"/>
+            <stop offset="100%" stop-color="#0a0807"/>
+          </radialGradient>
+          <linearGradient id="shaSkin" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#8b5336"/>
+            <stop offset="52%" stop-color="#6b3c25"/>
+            <stop offset="100%" stop-color="#3e2012"/>
+          </linearGradient>
+          <linearGradient id="shaSweater" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#b84a28"/>
+            <stop offset="58%" stop-color="#842b1a"/>
+            <stop offset="100%" stop-color="#48160f"/>
+          </linearGradient>
+        </defs>
+        <rect width="260" height="260" fill="url(#shaBg)"/>
+        <!-- Torchlit Temple Pillars + Subtle Golden Soundwave Rings -->
+        <rect x="14" y="18" width="24" height="242" fill="#17110e" opacity="0.8"/>
+        <rect x="222" y="18" width="24" height="242" fill="#17110e" opacity="0.8"/>
+        <circle cx="130" cy="112" r="96" fill="none" stroke="#f0b865" stroke-width="2" opacity="0.22"/>
+        <circle cx="130" cy="112" r="118" fill="none" stroke="#e87a24" stroke-width="1.5" opacity="0.14"/>
+        <!-- Voluminous Natural Curly Hair Crown / High Puff -->
+        <g fill="#161110" stroke="#080606" stroke-width="2">
+          <circle cx="130" cy="40" r="34"/>
+          <circle cx="96" cy="54" r="24"/>
+          <circle cx="164" cy="54" r="24"/>
+          <circle cx="84" cy="84" r="22"/>
+          <circle cx="176" cy="84" r="22"/>
+          <circle cx="110" cy="30" r="20"/>
+          <circle cx="150" cy="30" r="20"/>
+        </g>
+        <!-- Full Broad Shoulders & Cozy Knit Cardigan / Sweater -->
+        <path d="M16 260 L38 172 Q76 142 130 142 Q184 142 222 172 L244 260 Z" fill="url(#shaSweater)" stroke="#140b09" stroke-width="3"/>
+        <!-- Inner Dark Fitted Top -->
+        <path d="M98 144 L162 144 L152 260 L108 260 Z" fill="#1c1818"/>
+        <!-- Cozy Scarf / Collar Lapels -->
+        <path d="M84 146 Q102 184 110 260 L82 260 L66 168 Z" fill="#9c381f" stroke="#290e09" stroke-width="2"/>
+        <path d="M176 146 Q158 184 150 260 L178 260 L194 168 Z" fill="#9c381f" stroke="#290e09" stroke-width="2"/>
+        <!-- Gold Pendant Necklace -->
+        <path d="M106 148 Q130 176 154 148" fill="none" stroke="#e6ba63" stroke-width="2.5"/>
+        <circle cx="130" cy="166" r="5" fill="#e6ba63"/>
+        <!-- Neck -->
+        <rect x="108" y="120" width="44" height="34" rx="12" fill="url(#shaSkin)"/>
+        <!-- Gold Hoop Earrings -->
+        <circle cx="88" cy="108" r="11" fill="none" stroke="#e6ba63" stroke-width="3.2"/>
+        <circle cx="172" cy="108" r="11" fill="none" stroke="#e6ba63" stroke-width="3.2"/>
+        <!-- Full Confident Face -->
+        <path d="M88 80 Q88 38 130 38 Q172 38 172 80 L170 112 Q164 142 130 148 Q96 142 90 112 Z" fill="url(#shaSkin)" stroke="#241109" stroke-width="2.5"/>
+        <!-- Soft Cheek Highlights -->
+        <ellipse cx="105" cy="106" rx="11" ry="6" fill="#a86847" opacity="0.45"/>
+        <ellipse cx="155" cy="106" rx="11" ry="6" fill="#a86847" opacity="0.45"/>
+        <!-- Expressive Brows -->
+        <path d="M98 74 Q112 69 124 75" fill="none" stroke="#180e0a" stroke-width="3.8" stroke-linecap="round"/>
+        <path d="M162 74 Q148 69 136 75" fill="none" stroke="#180e0a" stroke-width="3.8" stroke-linecap="round"/>
+        <!-- Eyes -->
+        <ellipse cx="111" cy="87" rx="7" ry="4" fill="#fff"/>
+        <ellipse cx="149" cy="87" rx="7" ry="4" fill="#fff"/>
+        <circle cx="112" cy="87" r="3" fill="#18100c"/>
+        <circle cx="148" cy="87" r="3" fill="#18100c"/>
+        <!-- Stylish Bold Glasses (Gold-rimmed Dark Frames with Glint) -->
+        <g stroke="#181312" stroke-width="3.8" fill="rgba(255, 240, 210, 0.12)">
+          <rect x="93" y="76" width="33" height="22" rx="6"/>
+          <rect x="134" y="76" width="33" height="22" rx="6"/>
+          <line x1="126" y1="85" x2="134" y2="85"/>
+        </g>
+        <g stroke="#e6ba63" stroke-width="1.4" fill="none">
+          <rect x="94" y="77" width="31" height="20" rx="5"/>
+          <rect x="135" y="77" width="31" height="20" rx="5"/>
+        </g>
+        <line x1="99" y1="81" x2="107" y2="81" stroke="#ffffff" stroke-width="1.8" opacity="0.7" stroke-linecap="round"/>
+        <line x1="140" y1="81" x2="148" y2="81" stroke="#ffffff" stroke-width="1.8" opacity="0.7" stroke-linecap="round"/>
+        <!-- Nose & Confident Smirk -->
+        <path d="M124 103 Q130 109 136 103" fill="none" stroke="#3b1d10" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M114 121 Q130 130 147 120" fill="none" stroke="#33150e" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M116 122 Q130 127 145 121" fill="none" stroke="#a6413b" stroke-width="2.2" stroke-linecap="round"/>
+        <!-- Ready Platform Shoe Held Up in Corner -->
+        <g transform="translate(194 188) rotate(-22)">
+          <path d="M-8 14 L26 14 Q36 14 38 24 L-12 24 Z" fill="#1d1817" stroke="#0a0807" stroke-width="2"/>
+          <path d="M-8 14 L4 -4 L18 4 L26 14 Z" fill="#b8252a" stroke="#0a0807" stroke-width="2"/>
+          <rect x="-10" y="22" width="48" height="6" rx="2" fill="#e6ba63"/>
+        </g>
+      </svg>
+    `,
+  },
 };
 
-export const FIGHTER_LIST = [FIGHTERS.voss, FIGHTERS.ken];
+export const FIGHTER_LIST = [FIGHTERS.voss, FIGHTERS.ken, FIGHTERS.shanet];

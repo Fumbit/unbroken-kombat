@@ -1,4 +1,4 @@
-import { STAGE_W, STAGE_H, FLOOR_Y } from './engine.js';
+import { STAGE_W, STAGE_H, FLOOR_Y, HEATER_LEFT_X, HEATER_RIGHT_X } from './engine.js';
 
 export class KombatRenderer {
   constructor(canvas) {
@@ -20,10 +20,16 @@ export class KombatRenderer {
     // 1. Arena Background
     this._drawArena(ctx, engine.elapsed);
 
-    // 2. Floor Shadows
+    // 1b. Corner Space Heaters (when ShaNet is fighting!)
+    if (engine.hasSpaceHeaters) {
+      this._drawSpaceHeaters(ctx, engine);
+    }
+
+    // 2. Floor Shadows & Dropped Shoes on Arena Floor
     for (const f of engine.fighters) {
       this._drawShadow(ctx, f);
     }
+    this._drawDroppedShoes(ctx, engine);
 
     // 3. Fighter Afterimages
     for (const f of engine.fighters) {
@@ -40,6 +46,9 @@ export class KombatRenderer {
     for (const f of sorted) {
       this._drawFighter(ctx, f, engine.elapsed);
     }
+
+    // 4b. Active Flying Shoe Projectiles
+    this._drawProjectiles(ctx, engine);
 
     // 5. Shockwaves, Particles & Floating Callouts
     this._drawEffects(ctx, engine);
@@ -305,6 +314,25 @@ export class KombatRenderer {
       ctx.restore();
     }
 
+    // ShaNet Cold / Warming Status above head
+    if (f.id === 'shanet' && f.state !== 'ko') {
+      if (f.isWarming && f.meter < 97) {
+        ctx.save();
+        ctx.fillStyle = '#ff9c3b';
+        ctx.font = '800 16px "Barlow Condensed", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`🔥 WARMING UP ${Math.round(f.meter)}%`, f.x, f.y - f.def.height - 22);
+        ctx.restore();
+      } else if (f.isChilly && Math.floor(time * 5) % 2 === 0) {
+        ctx.save();
+        ctx.fillStyle = '#8fdcff';
+        ctx.font = '800 16px "Barlow Condensed", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(f.isTooCold ? '❄ TOO COLD — GO TO HEATER!' : '❄ CHILLY — CORNER HEATER', f.x, f.y - f.def.height - 22);
+        ctx.restore();
+      }
+    }
+
     ctx.restore();
   }
 
@@ -325,6 +353,8 @@ export class KombatRenderer {
 
     if (f.id === 'voss') {
       this._drawVossArticulated(ctx, f, isGhost);
+    } else if (f.id === 'shanet') {
+      this._drawShanetArticulated(ctx, f, isGhost);
     } else {
       this._drawKenArticulated(ctx, f, isGhost);
     }
@@ -342,6 +372,434 @@ export class KombatRenderer {
     }
 
     ctx.restore();
+  }
+
+  // --- CORNER SPACE HEATERS (For ShaNet's Warmth Mechanic) ---
+  _drawSpaceHeaters(ctx, engine) {
+    const time = engine.elapsed;
+    const anyChilly = engine.fighters.some((f) => f.id === 'shanet' && f.isChilly);
+    const heaters = [
+      { x: HEATER_LEFT_X - 42, dir: 1 },
+      { x: HEATER_RIGHT_X + 42, dir: -1 },
+    ];
+
+    for (const h of heaters) {
+      const y = FLOOR_Y;
+      const pulse = 0.78 + Math.sin(time * 7) * 0.22;
+
+      ctx.save();
+      // Warm radiant floor glow reaching inward
+      const glow = ctx.createRadialGradient(h.x + h.dir * 26, y - 34, 8, h.x + h.dir * 30, y - 30, anyChilly ? 155 : 120);
+      glow.addColorStop(0, `rgba(255, 118, 36, ${0.42 * pulse})`);
+      glow.addColorStop(0.55, `rgba(232, 74, 24, ${0.14 * pulse})`);
+      glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(h.x + h.dir * 26, y - 34, anyChilly ? 155 : 120, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Metal Space Heater Cabinet
+      ctx.fillStyle = '#2d2927';
+      ctx.strokeStyle = '#110e0d';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(h.x - 24, y - 72, 48, 70, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      // Top Handle & Dial
+      ctx.strokeStyle = '#68615d';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(h.x - 14, y - 72);
+      ctx.lineTo(h.x - 10, y - 81);
+      ctx.lineTo(h.x + 10, y - 81);
+      ctx.lineTo(h.x + 14, y - 72);
+      ctx.stroke();
+
+      // Glowing Radiant Heating Coils
+      ctx.fillStyle = '#47150a';
+      ctx.fillRect(h.x - 18, y - 58, 36, 44);
+
+      for (let row = 0; row < 3; row++) {
+        const cy = y - 50 + row * 14;
+        ctx.strokeStyle = `rgba(255, 128, 38, ${0.85 * pulse})`;
+        ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.moveTo(h.x - 15, cy);
+        ctx.lineTo(h.x + 15, cy);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#ffe29e';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(h.x - 14, cy);
+        ctx.lineTo(h.x + 14, cy);
+        ctx.stroke();
+      }
+
+      // Protective Front Grill Bars
+      ctx.strokeStyle = '#1d1a18';
+      ctx.lineWidth = 1.6;
+      for (let gx = -12; gx <= 12; gx += 8) {
+        ctx.beginPath();
+        ctx.moveTo(h.x + gx, y - 58);
+        ctx.lineTo(h.x + gx, y - 14);
+        ctx.stroke();
+      }
+
+      // Rising Wavy Heat Shimmer Lines
+      ctx.strokeStyle = `rgba(255, 170, 82, ${0.38 * pulse})`;
+      ctx.lineWidth = 2;
+      for (let w = -1; w <= 1; w++) {
+        const wx = h.x + w * 13;
+        const wave = Math.sin(time * 6 + w * 2) * 4;
+        ctx.beginPath();
+        ctx.moveTo(wx, y - 84);
+        ctx.quadraticCurveTo(wx + wave, y - 102, wx - wave, y - 118);
+        ctx.stroke();
+      }
+
+      // Compact Heater Tag (pulses gold when ShaNet needs heat!)
+      ctx.font = '800 11px "Barlow Condensed", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = anyChilly && Math.floor(time * 5) % 2 === 0 ? '#ffd078' : 'rgba(242, 184, 108, 0.72)';
+      ctx.fillText('HEATER', h.x, y - 87);
+      ctx.restore();
+    }
+  }
+
+  _drawShoe(ctx, x, y, rot, scale = 1) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.scale(scale, scale);
+    // Stylish Crimson & Gold Platform Shoe
+    ctx.fillStyle = '#1b1615';
+    ctx.strokeStyle = '#090706';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-14, 2);
+    ctx.lineTo(14, 2);
+    ctx.quadraticCurveTo(21, 2, 22, 9);
+    ctx.lineTo(-16, 9);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#c42b2b';
+    ctx.beginPath();
+    ctx.moveTo(-13, 2);
+    ctx.lineTo(-6, -10);
+    ctx.lineTo(6, -4);
+    ctx.lineTo(15, 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#e6ba63';
+    ctx.fillRect(-15, 6, 36, 3.5);
+    ctx.restore();
+  }
+
+  _drawDroppedShoes(ctx, engine) {
+    const t = engine.elapsed;
+    for (const s of engine.droppedShoes) {
+      const pulse = 0.5 + Math.sin(t * 7 + s.bobPhase) * 0.35;
+      ctx.save();
+      ctx.strokeStyle = `rgba(240, 184, 101, ${pulse})`;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(s.x, FLOOR_Y + 3, 22, 6, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+      this._drawShoe(ctx, s.x, s.y - 4, s.rot, 0.95);
+    }
+  }
+
+  _drawProjectiles(ctx, engine) {
+    for (const p of engine.projectiles) {
+      // Motion trail arc
+      ctx.save();
+      ctx.strokeStyle = 'rgba(240, 184, 101, 0.55)';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(p.x - p.vx * 0.045, p.y - p.vy * 0.045);
+      ctx.stroke();
+      ctx.restore();
+      this._drawShoe(ctx, p.x, p.y, p.rot, 1.15);
+    }
+  }
+
+  // --- SHANET: THE SONIC FORCE (Big Black Woman with Glasses, Sonic Cry & Retrievable Shoes) ---
+  _drawShanetArticulated(ctx, f, isGhost) {
+    const t = f.animTime;
+    const isAttack = f.state === 'attack' && f.currentMove;
+    const moveKey = f.currentMoveKey;
+    const moveP = isAttack
+      ? Math.min(1, f.moveElapsed / (f.currentMove.startup + f.currentMove.active + f.currentMove.recovery))
+      : 0;
+    const inActive =
+      isAttack && f.moveElapsed >= f.currentMove.startup && f.moveElapsed <= f.currentMove.startup + f.currentMove.active;
+
+    let bob = Math.sin(t * 4.5) * 3;
+    let torsoTilt = 0.05;
+    let torsoY = -110 + bob;
+    let frontHand = { x: 36, y: torsoY + 18 };
+    let backHand = { x: 14, y: torsoY + 26 };
+    let frontFoot = { x: 22, y: -4 };
+    let backFoot = { x: -22, y: -4 };
+    let kneeFront = { x: 22, y: -44 };
+    let kneeBack = { x: -16, y: -44 };
+    let mouthOpen = false;
+
+    if (f.state === 'walk') {
+      const stride = Math.sin(t * 9);
+      bob = Math.abs(Math.cos(t * 9)) * -5;
+      torsoY = -110 + bob;
+      torsoTilt = 0.09;
+      frontFoot = { x: 18 + stride * 24, y: -4 - Math.max(0, stride) * 10 };
+      backFoot = { x: -18 - stride * 24, y: -4 - Math.max(0, -stride) * 10 };
+      frontHand = { x: 38 - stride * 10, y: torsoY + 18 };
+    } else if (f.state === 'crouch' || f.state === 'blockstun') {
+      torsoY = -82;
+      frontHand = { x: 34, y: torsoY - 10 };
+      backHand = { x: 24, y: torsoY + 2 };
+      kneeFront = { x: 28, y: -32 };
+      kneeBack = { x: -20, y: -32 };
+    } else if (f.state === 'warmup') {
+      // Cozy crouch rubbing/holding hands toward the corner Space Heater
+      torsoY = -86 + Math.sin(t * 14) * 2;
+      torsoTilt = 0.22;
+      frontHand = { x: 40, y: torsoY + 16 };
+      backHand = { x: 32, y: torsoY + 20 };
+      kneeFront = { x: 26, y: -34 };
+      kneeBack = { x: -18, y: -34 };
+    } else if (f.state === 'recover') {
+      // Quick stance snapping shoes back on!
+      torsoY = -98;
+      torsoTilt = -0.08;
+      frontHand = { x: 28, y: torsoY + 34 };
+      backHand = { x: -16, y: torsoY + 14 };
+    } else if (f.state === 'hitstun') {
+      torsoTilt = -0.3;
+      torsoY = -104;
+      frontHand = { x: 12, y: torsoY - 8 };
+    } else if (f.state === 'victory') {
+      torsoY = -114 + Math.sin(t * 4) * 2;
+      frontHand = { x: 34, y: torsoY - 46 };
+      backHand = { x: -26, y: torsoY + 16 };
+    } else if (isAttack) {
+      if (moveKey === 'light') {
+        const ext = inActive ? 1 : Math.sin(moveP * Math.PI);
+        torsoTilt = 0.14 * ext;
+        frontHand = { x: 34 + ext * 68, y: torsoY + 4 };
+        backHand = { x: -8, y: torsoY + 20 };
+      } else if (moveKey === 'heavy' || moveKey === 'special1') {
+        // Booming Sonic Shout / Acoustic Megaphone Roar!
+        const roar = inActive ? 1 : Math.sin(moveP * Math.PI);
+        torsoTilt = 0.22 * roar;
+        torsoY = -112;
+        mouthOpen = roar > 0.3;
+        frontHand = { x: 24 + roar * 16, y: torsoY - 12 };
+        backHand = { x: 14 + roar * 12, y: torsoY - 8 };
+      } else if (moveKey === 'special2') {
+        // Flying Shoe Toss windup & snappy follow-through!
+        const thrown = f.moveElapsed >= f.currentMove.startup;
+        torsoTilt = thrown ? 0.28 : -0.22;
+        frontHand = thrown ? { x: 64, y: torsoY + 2 } : { x: -26, y: torsoY - 38 };
+        backHand = { x: -12, y: torsoY + 24 };
+      }
+    }
+
+    const hipX = 0;
+    const hipY = torsoY + 48;
+    const skin = isGhost ? '#f0b865' : '#6d3d25';
+    const cardigan = isGhost ? '#e87a24' : '#96321d';
+    const cardiganDark = isGhost ? '#b85016' : '#5e1d11';
+    const pants = isGhost ? '#c9893e' : '#1f1c20';
+    const shoeColor = '#c42b2b';
+    const sockColor = '#2c292b';
+
+    // 1. Back Leg (shows shoe if >= 2 shoes on feet, sock if thrown!)
+    const backHasShoe = f.shoes >= 2;
+    this._drawLimb(
+      ctx,
+      hipX - 10,
+      hipY,
+      kneeBack.x,
+      kneeBack.y,
+      backFoot.x,
+      backFoot.y,
+      pants,
+      backHasShoe ? shoeColor : sockColor,
+      20,
+      15
+    );
+    if (!isGhost && backHasShoe) {
+      ctx.fillStyle = '#e6ba63';
+      ctx.fillRect(backFoot.x - 6, backFoot.y + 4, 24, 3.5);
+    }
+
+    // 2. Back Arm (Cardigan sleeve)
+    this._drawArm(ctx, hipX - 16, torsoY + 4, backHand.x, backHand.y, cardiganDark, skin);
+
+    // 3. Front Leg (shows shoe if >= 1 shoe on feet, sock if both thrown!)
+    const frontHasShoe = f.shoes >= 1;
+    this._drawLimb(
+      ctx,
+      hipX + 10,
+      hipY,
+      kneeFront.x,
+      kneeFront.y,
+      frontFoot.x,
+      frontFoot.y,
+      '#282328',
+      frontHasShoe ? shoeColor : sockColor,
+      21,
+      16
+    );
+    if (!isGhost && frontHasShoe) {
+      ctx.fillStyle = '#e6ba63';
+      ctx.fillRect(frontFoot.x - 6, frontFoot.y + 4, 24, 3.5);
+    }
+
+    // 4. Full, Strong Curvy Torso in Cozy Knit Cardigan over Dark Top
+    ctx.save();
+    ctx.translate(hipX, hipY);
+    ctx.rotate(torsoTilt);
+
+    // Base Torso (Full curvy silhouette)
+    ctx.fillStyle = cardigan;
+    ctx.strokeStyle = '#140b09';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(-29, 10);
+    ctx.quadraticCurveTo(-34, -22, -26, -56);
+    ctx.lineTo(26, -56);
+    ctx.quadraticCurveTo(35, -22, 30, 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner Dark Fitted Top Panel & Gold Necklace
+    ctx.fillStyle = '#1b1718';
+    ctx.beginPath();
+    ctx.moveTo(-4, -55);
+    ctx.lineTo(18, -55);
+    ctx.lineTo(16, 8);
+    ctx.lineTo(-2, 8);
+    ctx.closePath();
+    ctx.fill();
+
+    if (!isGhost) {
+      ctx.strokeStyle = '#e6ba63';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(8, -46, 9, 0.2, Math.PI - 0.2);
+      ctx.stroke();
+    }
+
+    // Cardigan Collar / Lapel Shading
+    ctx.fillStyle = cardiganDark;
+    ctx.fillRect(-26, -54, 12, 62);
+
+    // Voluminous Natural Curly Hair Puff (behind & crowning head)
+    ctx.fillStyle = isGhost ? '#f0b865' : '#15100f';
+    ctx.strokeStyle = '#090606';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(-8, -88, 17, 0, Math.PI * 2);
+    ctx.arc(4, -95, 16, 0, Math.PI * 2);
+    ctx.arc(-14, -74, 13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Head (Warm Deep-Brown Skin)
+    ctx.fillStyle = skin;
+    ctx.strokeStyle = '#211008';
+    ctx.lineWidth = 2.3;
+    ctx.beginPath();
+    ctx.arc(4, -76, 18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Gold Hoop Earring
+    if (!isGhost) {
+      ctx.strokeStyle = '#e6ba63';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(-6, -68, 6.5, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Stylish Bold Glasses (Profile/3-quarter Dark & Gold Frame!)
+      ctx.fillStyle = 'rgba(255, 240, 210, 0.22)';
+      ctx.strokeStyle = '#14100e';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.roundRect(7, -84, 15, 10, 3);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = '#e6ba63';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(8, -83, 13, 8);
+      ctx.strokeStyle = '#14100e';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-4, -80);
+      ctx.lineTo(7, -79);
+      ctx.stroke();
+
+      // Mouth (Open wide during Sonic Shout / Roar!)
+      if (mouthOpen) {
+        ctx.fillStyle = '#330d0a';
+        ctx.beginPath();
+        ctx.ellipse(16, -67, 6.5, 7.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#f0b865';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      } else {
+        ctx.strokeStyle = '#2e110a';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(11, -67);
+        ctx.quadraticCurveTo(16, -65, 20, -68);
+        ctx.stroke();
+      }
+    }
+
+    ctx.restore();
+
+    // 5. Front Arm in Cardigan Sleeve + Held Shoe during Special 2 windup
+    const fShX = hipX + Math.sin(torsoTilt) * 44 + 14;
+    const fShY = hipY - Math.cos(torsoTilt) * 44;
+    this._drawArm(ctx, fShX, fShY, frontHand.x, frontHand.y, cardigan, skin);
+
+    if (!isGhost && isAttack && moveKey === 'special2' && f.moveElapsed < f.currentMove.startup) {
+      this._drawShoe(ctx, frontHand.x, frontHand.y - 6, -0.6, 0.95);
+    }
+
+    // 6. Sonic Soundwave Arcs Blasting Out during Heavy Shout / Special 1 Megaphone Roar!
+    if (!isGhost && inActive && (moveKey === 'heavy' || moveKey === 'special1')) {
+      const isRoar = moveKey === 'special1';
+      const maxDist = isRoar ? 315 : 195;
+      const ringCount = isRoar ? 5 : 3;
+      const animShift = (f.moveElapsed * 6) % 1;
+      ctx.save();
+      for (let i = 0; i < ringCount; i++) {
+        const prog = (i + animShift) / ringCount;
+        const r = 24 + prog * maxDist;
+        const alpha = (1 - prog) * 0.85;
+        ctx.strokeStyle = i % 2 === 0 ? `rgba(240, 184, 101, ${alpha})` : `rgba(232, 122, 36, ${alpha})`;
+        ctx.lineWidth = isRoar ? 8 - prog * 4 : 6 - prog * 3;
+        ctx.beginPath();
+        ctx.arc(22, -132, r, -0.52, 0.52);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
   }
 
   // --- VOSS: THE IRON PENDULUM (Articulated Crutch-Vaulting Striker) ---
@@ -1172,6 +1630,11 @@ export class KombatRenderer {
       if (f.surgeTimer > 0) mColor = '#5ef2b2';
       else if (f.meter < 25) mColor = Math.floor(time * 8) % 2 === 0 ? '#e03c31' : '#f09436';
       else if (f.meter < 50) mColor = '#e6a83a';
+    } else if (f.def.meterType === 'warmth') {
+      if (f.isWarming) mColor = '#ffaa3b';
+      else if (f.isTooCold) mColor = Math.floor(time * 7) % 2 === 0 ? '#74d0ff' : '#3a88c8';
+      else if (f.isChilly) mColor = '#66b8e6';
+      else mColor = '#f27824';
     } else if (f.meter >= 50) {
       mColor = '#55dcff';
     }
@@ -1193,13 +1656,37 @@ export class KombatRenderer {
     ctx.textAlign = isLeft ? 'left' : 'right';
     ctx.textBaseline = 'top';
     let label = `${f.def.meterName} ${Math.round(f.meter)}%`;
+    let labelColor = '#d8ccb8';
     if (f.def.meterType === 'metabolic') {
-      if (f.surgeTimer > 0) label = `INSULIN SURGE ACTIVE (+18% DMG)`;
-      else if (f.meter < 25) label = `⚠ LOW INSULIN — PRESS [R] TO RECHARGE`;
+      if (f.surgeTimer > 0) {
+        label = `INSULIN SURGE ACTIVE (+18% DMG)`;
+        labelColor = '#5ef2b2';
+      } else if (f.meter < 25) {
+        label = `⚠ LOW INSULIN — PRESS [R] TO RECHARGE`;
+        labelColor = '#ff6a52';
+      }
+    } else if (f.def.meterType === 'warmth') {
+      const shoeTag = `SHOES ${f.shoes}/${f.maxShoes}`;
+      if (f.isWarming && f.meter < 99) {
+        label = `🔥 WARMING AT HEATER (${Math.round(f.meter)}%) · ${shoeTag}`;
+        labelColor = '#ffad42';
+      } else if (f.isTooCold) {
+        label = `❄ FROZEN OUT — VISIT CORNER HEATER! · ${shoeTag}`;
+        labelColor = '#8fdcff';
+      } else if (f.isChilly) {
+        label = `❄ CHILLY ${Math.round(f.meter)}% — HEATER SOON · ${shoeTag}`;
+        labelColor = '#8fdcff';
+      } else if (f.shoes === 0) {
+        label = `WARMTH ${Math.round(f.meter)}% · NO SHOES [R] RECOVER`;
+        labelColor = '#f0b865';
+      } else {
+        label = `WARMTH ${Math.round(f.meter)}% · ${shoeTag}`;
+        labelColor = '#f2c894';
+      }
     } else if (f.meter >= 50) {
       label = `MOMENTUM ${Math.round(f.meter)}% — EX SPECIAL READY`;
     }
-    ctx.fillStyle = f.isLowMeter ? '#ff6a52' : f.surgeTimer > 0 ? '#5ef2b2' : '#d8ccb8';
+    ctx.fillStyle = labelColor;
     ctx.fillText(label, isLeft ? mX : mX + mW, mY + mH + 4);
 
     ctx.restore();

@@ -220,7 +220,7 @@ function updateLegendText() {
       <span><kbd>G/X</kbd> Heavy</span>
       <span><kbd>H/C</kbd> Special 1</span>
       <span><kbd>T/V</kbd> Special 2</span>
-      <span><kbd>R / Space</kbd> Vault / Insulin Recharge</span>
+      <span><kbd>R / Space</kbd> Tech / Recharge / Shoes</span>
     `;
   }
 }
@@ -244,12 +244,14 @@ function renderRosterCards() {
 
     card.innerHTML = `
       <div class="card-badges">${badges.join('')}</div>
-      <div class="portrait-box">${fighter.portraitSvg}</div>
-      <div class="fighter-info">
+      <div class="fighter-card-top">
+        <div class="portrait-box">${fighter.portraitSvg}</div>
         <div>
           <div class="fighter-name">${fighter.name}</div>
           <div class="fighter-epithet">${fighter.epithet}</div>
         </div>
+      </div>
+      <div class="fighter-info">
         <p class="fighter-desc">${fighter.description}</p>
         <div class="stat-bars">
           <div class="stat-row"><span>POWER</span><div class="stat-track"><div class="stat-fill" style="width:${fighter.stats.power}%"></div></div></div>
@@ -266,8 +268,11 @@ function renderRosterCards() {
       audio.playSelect();
       if (!state.is2P) {
         state.p1Id = fighter.id;
-        // Auto-assign CPU to the contrasting fighter for best asymmetric duel
-        state.p2Id = fighter.id === 'voss' ? 'ken' : 'voss';
+        // Keep CPU distinct if it matched the newly selected fighter
+        if (state.p2Id === fighter.id) {
+          const nextCpu = FIGHTER_LIST.find((f) => f.id !== fighter.id);
+          state.p2Id = nextCpu ? nextCpu.id : 'ken';
+        }
       } else {
         if (state.pickingSlot === 0) {
           state.p1Id = fighter.id;
@@ -286,7 +291,7 @@ function renderRosterCards() {
   slotP1Name.textContent = FIGHTERS[state.p1Id].name;
   slotP2Name.textContent = FIGHTERS[state.p2Id].name;
   if (!state.is2P) {
-    selectSubtitle.textContent = `PLAYER 1 — PICK YOUR WARRIOR (CPU: ${state.difficulty.toUpperCase()})`;
+    selectSubtitle.textContent = `PLAYER 1 — PICK YOUR WARRIOR (CLICK CPU BADGE BELOW TO SWAP OPPONENT)`;
   } else {
     selectSubtitle.textContent =
       state.pickingSlot === 0 ? 'PLAYER 1 — CLICK TO SELECT FIGHTER' : 'PLAYER 2 — CLICK TO SELECT FIGHTER';
@@ -325,8 +330,14 @@ function showResultScreen(winnerIdx, winner, loser, wins) {
   resultWinner.textContent = `${winner.def.name} WINS`;
   resultQuote.textContent = winner.def.quote;
 
-  const specialStatVal = winner.id === 'ken' ? winner.rechargesCompleted : winner.vaultsUsed;
-  const specialStatLbl = winner.id === 'ken' ? 'RECHARGES' : 'CRUTCH VAULTS';
+  const specialStatVal =
+    winner.id === 'ken'
+      ? winner.rechargesCompleted
+      : winner.id === 'shanet'
+        ? winner.shoesThrown
+        : winner.vaultsUsed;
+  const specialStatLbl =
+    winner.id === 'ken' ? 'RECHARGES' : winner.id === 'shanet' ? 'SHOES THROWN' : 'CRUTCH VAULTS';
 
   resultStats.innerHTML = `
     <div>
@@ -405,11 +416,12 @@ modalMoves.addEventListener('click', (e) => {
   if (e.target === modalMoves) modalMoves.classList.add('hidden');
 });
 
-// Allow clicking the CPU badge on Character Select to swap CPU to mirror match if desired
+// Allow clicking the CPU badge on Character Select to cycle through all fighters
 document.getElementById('slot-p2').addEventListener('click', () => {
   if (!state.is2P) {
     audio.playSelect();
-    state.p2Id = state.p2Id === 'voss' ? 'ken' : 'voss';
+    const idx = FIGHTER_LIST.findIndex((f) => f.id === state.p2Id);
+    state.p2Id = FIGHTER_LIST[(idx + 1) % FIGHTER_LIST.length].id;
     renderRosterCards();
   }
 });

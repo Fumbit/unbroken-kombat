@@ -26,6 +26,16 @@ A 90s arcade-style 2D browser fighting game built with HTML5 Canvas, Vanilla CSS
   - **Special 2 (`T`):** Seismic Ground Slam — floor-shattering shockwave slam
   - **Recharge (`R` / `Space`):** Insulin Recharge — inject to restore 100% meter & trigger Surge
 
+### SHANET — *The Sonic Force*
+- **Style:** Commanding Black female powerhouse in glasses — Sonic Cry & retrievable shoe zoner
+- **Signature Mechanic:** **Space Heater Warmth & Shoe Recovery** — Yells and Shoe Throws drain Warmth. When she gets too cold, her powers lock until she returns to either glowing **Space Heater** on the left or right edge of the arena to warm back up. Thrown shoes drop onto the floor and can be picked up by walking over them or recovered with **`R` / `Space`**.
+- **Moveset:**
+  - **Light (`F`):** Sharp Palm Snap — crisp close-range strike
+  - **Heavy (`G`):** Booming Sonic Shout — blasts foes back with soundwaves (uses Warmth)
+  - **Special 1 (`H`):** Acoustic Megaphone Roar — massive long-range sonic wave (uses Warmth)
+  - **Special 2 (`T`):** Flying Shoe Toss — hurls a retrievable shoe across the arena (2 shoes)
+  - **Tech (`R` / `Space`):** Recover Shoes anywhere, or Warm Up fast by either corner Space Heater
+
 ## Controls
 
 ### 1P vs CPU (supports both WASD and Arrow layouts)

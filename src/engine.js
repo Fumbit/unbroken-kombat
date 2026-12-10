@@ -6,6 +6,9 @@ export const STAGE_H = 720;
 export const FLOOR_Y = 612;
 export const WALL_LEFT = 88;
 export const WALL_RIGHT = 1192;
+export const HEATER_LEFT_X = 114;
+export const HEATER_RIGHT_X = 1166;
+export const HEATER_RANGE = 155;
 const GRAVITY = 1950;
 
 export class FighterInstance {
@@ -23,12 +26,18 @@ export class FighterInstance {
     this.hp = fighterDef.maxHp;
     this.displayHp = fighterDef.maxHp;
 
-    this.meter = fighterDef.meterType === 'metabolic' ? 100 : 30;
+    this.meter = fighterDef.meterType === 'metabolic' || fighterDef.meterType === 'warmth' ? 100 : 30;
     this.maxMeter = 100;
     this.surgeTimer = 0; // Ken overdrive buff after insulin recharge
     this.lowBeepTimer = 0;
 
-    this.state = 'idle'; // idle, walk, crouch, jump, attack, hitstun, blockstun, knockdown, vault, recharge, ko, victory
+    // ShaNet retrievable shoes & warmth heater state
+    this.maxShoes = 2;
+    this.shoes = 2;
+    this.isWarming = false;
+    this.wasChilly = false;
+
+    this.state = 'idle'; // idle, walk, crouch, jump, attack, hitstun, blockstun, knockdown, vault, recharge, recover, warmup, ko, victory
     this.stateTimer = 0;
     this.animTime = 0;
 
@@ -46,6 +55,8 @@ export class FighterInstance {
     this.damageDealt = 0;
     this.rechargesCompleted = 0;
     this.vaultsUsed = 0;
+    this.shoesThrown = 0;
+    this.warmupsCompleted = 0;
 
     this.afterimages = [];
     this.flashTimer = 0;
@@ -64,8 +75,26 @@ export class FighterInstance {
     return this.def.meterType === 'metabolic' && this.meter < 25;
   }
 
+  get isTooCold() {
+    return this.def.meterType === 'warmth' && this.meter < 12;
+  }
+
+  get isChilly() {
+    return this.def.meterType === 'warmth' && this.meter < 28;
+  }
+
+  get isNearHeater() {
+    return (
+      Math.abs(this.x - HEATER_LEFT_X) <= HEATER_RANGE ||
+      Math.abs(this.x - HEATER_RIGHT_X) <= HEATER_RANGE
+    );
+  }
+
   get hurtbox() {
-    const h = this.state === 'crouch' || this.state === 'recharge' ? this.def.height * 0.72 : this.def.height;
+    const h =
+      this.state === 'crouch' || this.state === 'recharge' || this.state === 'warmup'
+        ? this.def.height * 0.72
+        : this.def.height;
     const w = this.def.width;
     return {
       x: this.x - w / 2,
@@ -78,6 +107,7 @@ export class FighterInstance {
   getActiveHitbox() {
     if (this.state !== 'attack' || !this.currentMove) return null;
     const m = this.currentMove;
+    if (m.isShoeThrow) return null; // Shoe throw uses projectile collision
     if (this.moveElapsed < m.startup || this.moveElapsed > m.startup + m.active) return null;
 
     const range = this.moveIsEx ? m.range * 1.15 : m.range;
@@ -96,9 +126,12 @@ export class FighterInstance {
     this.facing = facing;
     this.hp = this.maxHp;
     this.displayHp = this.maxHp;
-    this.meter = this.def.meterType === 'metabolic' ? 100 : 30;
+    this.meter = this.def.meterType === 'metabolic' || this.def.meterType === 'warmth' ? 100 : 30;
     this.surgeTimer = 0;
     this.lowBeepTimer = 0;
+    this.shoes = this.maxShoes;
+    this.isWarming = false;
+    this.wasChilly = false;
     this.state = 'idle';
     this.stateTimer = 0;
     this.currentMove = null;
@@ -146,11 +179,17 @@ export class KombatEngine {
     this.particles = [];
     this.shockwaves = [];
     this.callouts = [];
+    this.projectiles = [];
+    this.droppedShoes = [];
     this.embers = this._createEmbers();
 
     this.aiDecisionTimer = [0, 0];
     this.aiIntent = [this._emptyInput(), this._emptyInput()];
     this.elapsed = 0;
+  }
+
+  get hasSpaceHeaters() {
+    return this.fighters.some((f) => f.id === 'shanet');
   }
 
   _createEmbers() {
@@ -194,6 +233,8 @@ export class KombatEngine {
     this.particles = [];
     this.shockwaves = [];
     this.callouts = [];
+    this.projectiles = [];
+    this.droppedShoes = [];
     this.banner.timer = 0;
   }
 
@@ -221,6 +262,8 @@ export class KombatEngine {
     this.particles = [];
     this.shockwaves = [];
     this.callouts = [];
+    this.projectiles = [];
+    this.droppedShoes = [];
     this.setBanner(`ROUND ${this.round}`, 'READY YOUR STANCE', 1.2, '#e6ba63');
     audio.playGong();
   }
@@ -311,6 +354,8 @@ export class KombatEngine {
       const ai1 = this._computeAI(1, dt, 'novice', true);
       this._updateFighter(this.fighters[0], this.fighters[1], ai0, simDt);
       this._updateFighter(this.fighters[1], this.fighters[0], ai1, simDt);
+      this._updateProjectiles(simDt);
+      this._updateDroppedShoes(simDt);
       this._resolvePushboxes();
       this._resolveCombat();
       // Keep HP topped up in attract mode
@@ -340,6 +385,7 @@ export class KombatEngine {
       this.phaseTimer -= dt;
       this._updateFighter(this.fighters[0], this.fighters[1], this._emptyInput(), simDt);
       this._updateFighter(this.fighters[1], this.fighters[0], this._emptyInput(), simDt);
+      this._updateProjectiles(simDt);
       this._resolvePushboxes();
       if (this.phaseTimer <= 0) {
         if (this.wins[0] >= 2 || this.wins[1] >= 2) {
@@ -371,6 +417,8 @@ export class KombatEngine {
 
     this._updateFighter(this.fighters[0], this.fighters[1], input0, simDt);
     this._updateFighter(this.fighters[1], this.fighters[0], input1, simDt);
+    this._updateProjectiles(simDt);
+    this._updateDroppedShoes(simDt);
     this._resolvePushboxes();
     this._resolveCombat();
 
@@ -409,6 +457,55 @@ export class KombatEngine {
         if (f.lowBeepTimer <= 0) {
           f.lowBeepTimer = 1.35;
           audio.playLowMeterBeep();
+        }
+      }
+    }
+
+    // ShaNet Warmth cooling & automatic Space Heater warm-up on either side of arena
+    if (this.phase === 'active' && f.def.meterType === 'warmth' && f.state !== 'ko') {
+      if (f.isNearHeater && f.grounded) {
+        f.isWarming = true;
+        const rate = f.state === 'warmup' ? 78 : 34;
+        const prev = f.meter;
+        f.meter = Math.min(f.maxMeter, f.meter + rate * dt);
+        if (Math.random() < 0.35 && f.meter < 99) {
+          this.particles.push({
+            x: f.x + (Math.random() - 0.5) * 52,
+            y: f.y - 20 - Math.random() * 65,
+            vx: (Math.random() - 0.5) * 18,
+            vy: -75 - Math.random() * 55,
+            size: 3.2,
+            color: '#ff9038',
+            life: 0.36,
+            maxLife: 0.36,
+            gravity: -35,
+          });
+        }
+        if (f.wasChilly && prev < 98 && f.meter >= 98) {
+          f.wasChilly = false;
+          f.warmupsCompleted += 1;
+          audio.playWarmUp();
+          this.spawnCallout(f.x, f.y - 190, 'WARMED UP!', '#ffad42');
+          this.spawnShockwave(f.x, f.y - 90, '#f27824', 115, 5);
+        }
+      } else {
+        f.isWarming = false;
+        f.meter = Math.max(0, f.meter - 3.6 * dt);
+        if (f.meter < 28) {
+          f.wasChilly = true;
+          if (Math.random() < 0.22) {
+            this.particles.push({
+              x: f.x + (Math.random() - 0.5) * 44,
+              y: f.y - 70 - Math.random() * 75,
+              vx: (Math.random() - 0.5) * 24,
+              vy: -25 - Math.random() * 20,
+              size: 2.8,
+              color: '#8fdcff',
+              life: 0.4,
+              maxLife: 0.4,
+              gravity: 30,
+            });
+          }
         }
       }
     }
@@ -509,17 +606,56 @@ export class KombatEngine {
       return;
     }
 
+    // SHANET Shoe Recovery Stance (snaps dropped shoes back so she can throw again!)
+    if (f.state === 'recover') {
+      f.stateTimer -= dt;
+      f.vx *= Math.pow(0.03, dt);
+      this._applyPhysics(f, dt);
+      if (f.stateTimer <= 0) {
+        this._recoverAllShoesFor(f);
+        f.state = 'idle';
+      }
+      return;
+    }
+
+    // SHANET Quick Space Heater Warm-Up Huddle
+    if (f.state === 'warmup') {
+      f.stateTimer -= dt;
+      f.vx *= Math.pow(0.03, dt);
+      this._applyPhysics(f, dt);
+      if (f.stateTimer <= 0 || f.meter >= 99.5) {
+        if (f.shoes < f.maxShoes) {
+          this._recoverAllShoesFor(f);
+        }
+        f.state = 'idle';
+      }
+      return;
+    }
+
     // Attack Execution
     if (f.state === 'attack' && f.currentMove) {
       const m = f.currentMove;
       const prevElapsed = f.moveElapsed;
       f.moveElapsed += dt;
 
-      // Apply launch velocity right as active frames begin
+      // Apply launch velocity / projectile / sonic cry right as active frames begin
       if (prevElapsed < m.startup && f.moveElapsed >= m.startup) {
         if (m.launchVelX) f.vx = f.facing * m.launchVelX;
         if (m.launchVelY) f.vy = m.launchVelY;
-        audio.playWhoosh(m.heavy ? 0.72 : 1.18);
+
+        if (m.isSonic) {
+          const isRoar = f.currentMoveKey === 'special1';
+          audio.playSonicCry(isRoar);
+          const originX = f.x + f.facing * 26;
+          const originY = f.y - 134;
+          this.spawnShockwave(originX + f.facing * 45, originY, '#f0b865', isRoar ? 185 : 120, 6);
+          this.spawnShockwave(originX + f.facing * 120, originY, '#e87a24', isRoar ? 240 : 145, 4);
+          this.triggerShake(isRoar ? 9 : 5, 0.16);
+        } else if (m.isShoeThrow) {
+          this._spawnShoeProjectile(f, m);
+        } else {
+          audio.playWhoosh(m.heavy ? 0.72 : 1.18);
+        }
       }
 
       if (f.moveIsEx || f.currentMoveKey === 'special2' || f.currentMoveKey === 'special1') {
@@ -583,7 +719,7 @@ export class KombatEngine {
 
     // Neutral / Jump / Crouch / Walk — Accept Player Actions
     if (this.phase === 'active') {
-      // Signature Tech / Recharge
+      // Signature Tech / Recharge / Recover
       if (inp.tech && f.techCooldown <= 0 && f.grounded) {
         if (f.id === 'voss') {
           this._startVossVault(f, inp);
@@ -592,6 +728,9 @@ export class KombatEngine {
         if (f.id === 'ken' && f.meter < 96) {
           this._startKenRecharge(f);
           return;
+        }
+        if (f.id === 'shanet') {
+          if (this._startShanetTech(f)) return;
         }
       }
 
@@ -607,7 +746,7 @@ export class KombatEngine {
       }
 
       // Movement
-      const speedMult = f.isLowMeter ? 0.8 : f.surgeTimer > 0 ? 1.12 : 1.0;
+      const speedMult = f.isLowMeter || f.isTooCold ? 0.82 : f.surgeTimer > 0 ? 1.12 : 1.0;
       const moveSpeed = f.def.walkSpeed * speedMult;
 
       if (f.grounded) {
@@ -667,6 +806,205 @@ export class KombatEngine {
     this.spawnCallout(f.x, f.y - 185, 'RECHARGING...', '#2ec986');
   }
 
+  _startShanetTech(f) {
+    // Near a Space Heater: rapid warm-up huddle (and also recovers shoes!)
+    if (f.isNearHeater && (f.meter < 96 || f.shoes < f.maxShoes)) {
+      f.state = 'warmup';
+      f.stateTimer = 0.72;
+      f.vx = 0;
+      f.techCooldown = 0.85;
+      audio.playWarmUp();
+      this.spawnCallout(f.x, f.y - 185, 'WARMING UP!', '#ff9638');
+      return true;
+    }
+
+    // Anywhere else: recover thrown shoes so she can throw again!
+    const hasDropped = this.droppedShoes.some((s) => s.ownerSlot === f.slot);
+    if (f.shoes < f.maxShoes || hasDropped) {
+      f.state = 'recover';
+      f.stateTimer = 0.44;
+      f.vx = 0;
+      f.techCooldown = 0.8;
+      audio.playSelect();
+      this.spawnCallout(f.x, f.y - 185, 'RECOVERING SHOES!', '#f0b865');
+      return true;
+    }
+
+    // If chilly and away from heater, remind player to visit either corner Space Heater
+    if (f.meter < 70 && f.flashTimer <= 0) {
+      this.spawnCallout(f.x, f.y - 190, 'GO TO CORNER HEATER!', '#8fdcff');
+      f.flashColor = '#8fdcff';
+      f.flashTimer = 0.2;
+    }
+    return false;
+  }
+
+  _recoverAllShoesFor(f) {
+    let recovered = 0;
+    for (let i = this.droppedShoes.length - 1; i >= 0; i--) {
+      if (this.droppedShoes[i].ownerSlot === f.slot) {
+        const s = this.droppedShoes[i];
+        this.spawnSparks(s.x, s.y - 10, '#f0b865', 8, 220);
+        this.droppedShoes.splice(i, 1);
+        recovered += 1;
+      }
+    }
+    // Also recover any in-flight shoes count gap safely (only when not currently flying)
+    const inFlight = this.projectiles.filter((p) => p.ownerSlot === f.slot).length;
+    f.shoes = Math.min(f.maxShoes, Math.max(f.shoes + recovered, f.maxShoes - inFlight));
+    this.spawnSparks(f.x, f.y - 24, '#f0b865', 10, 240);
+    this.spawnCallout(f.x, f.y - 180, 'SHOES READY!', '#f0b865');
+  }
+
+  _spawnShoeProjectile(f, m) {
+    f.shoes = Math.max(0, f.shoes - 1);
+    f.shoesThrown += 1;
+    audio.playShoeThrow();
+    this.projectiles.push({
+      ownerSlot: f.slot,
+      x: f.x + f.facing * 42,
+      y: f.y - 118,
+      vx: f.facing * 760,
+      vy: -85,
+      rot: 0,
+      spin: f.facing * 20,
+      move: m,
+      life: 1.5,
+      hasHit: false,
+    });
+  }
+
+  _updateProjectiles(dt) {
+    for (let i = this.projectiles.length - 1; i >= 0; i--) {
+      const p = this.projectiles[i];
+      p.life -= dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 460 * dt;
+      p.rot += p.spin * dt;
+
+      const attacker = this.fighters[p.ownerSlot];
+      const defender = this.fighters[1 - p.ownerSlot];
+
+      const projBox = { x: p.x - 20, y: p.y - 14, w: 40, h: 28 };
+      if (!p.hasHit && defender.state !== 'ko' && defender.invulnTimer <= 0 && rectsOverlap(projBox, defender.hurtbox)) {
+        p.hasHit = true;
+        this._applyProjectileHit(attacker, defender, p);
+        // Shoe bounces off and lands on arena floor for recovery!
+        this.droppedShoes.push({
+          ownerSlot: p.ownerSlot,
+          x: Math.max(WALL_LEFT + 20, Math.min(WALL_RIGHT - 20, p.x - Math.sign(p.vx) * 28)),
+          y: Math.min(FLOOR_Y - 6, p.y),
+          vx: -Math.sign(p.vx) * 140,
+          vy: -220,
+          rot: p.rot,
+          bobPhase: Math.random() * Math.PI * 2,
+          pickupDelay: 0.35,
+        });
+        this.projectiles.splice(i, 1);
+        continue;
+      }
+
+      // Hit wall or floor -> drops onto floor for recovery
+      if (p.x <= WALL_LEFT || p.x >= WALL_RIGHT || p.y >= FLOOR_Y - 6 || p.life <= 0) {
+        this.droppedShoes.push({
+          ownerSlot: p.ownerSlot,
+          x: Math.max(WALL_LEFT + 18, Math.min(WALL_RIGHT - 18, p.x)),
+          y: Math.min(FLOOR_Y - 6, p.y),
+          vx: -Math.sign(p.vx) * 90,
+          vy: p.y >= FLOOR_Y - 6 ? -120 : -60,
+          rot: p.rot,
+          bobPhase: Math.random() * Math.PI * 2,
+          pickupDelay: 0.35,
+        });
+        this.spawnSparks(p.x, Math.min(FLOOR_Y - 4, p.y), '#d6a452', 6, 160);
+        this.projectiles.splice(i, 1);
+      }
+    }
+  }
+
+  _updateDroppedShoes(dt) {
+    for (let i = this.droppedShoes.length - 1; i >= 0; i--) {
+      const s = this.droppedShoes[i];
+      if (s.pickupDelay > 0) s.pickupDelay = Math.max(0, s.pickupDelay - dt);
+      if (s.y < FLOOR_Y - 6 || s.vy < 0) {
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+        s.vy += 1200 * dt;
+        s.rot += s.vx * 0.04 * dt;
+        if (s.y >= FLOOR_Y - 6) {
+          s.y = FLOOR_Y - 6;
+          s.vy = 0;
+          s.vx = 0;
+          s.rot = 0;
+        }
+        s.x = Math.max(WALL_LEFT + 14, Math.min(WALL_RIGHT - 14, s.x));
+      }
+
+      // Walk-over pickup by owner once landed!
+      const owner = this.fighters[s.ownerSlot];
+      if (owner && owner.state !== 'ko' && s.pickupDelay <= 0 && Math.abs(owner.x - s.x) < 62 && Math.abs(owner.y - FLOOR_Y) < 42) {
+        owner.shoes = Math.min(owner.maxShoes, owner.shoes + 1);
+        audio.playSelect();
+        this.spawnSparks(s.x, FLOOR_Y - 12, '#f0b865', 8, 190);
+        this.spawnCallout(owner.x, owner.y - 175, 'SHOE PICKED UP!', '#f0b865');
+        this.droppedShoes.splice(i, 1);
+      }
+    }
+  }
+
+  _applyProjectileHit(attacker, defender, p) {
+    const m = p.move;
+    const hitDir = Math.sign(p.vx) || attacker.facing;
+    const isHoldingBack =
+      defender.state === 'walk' &&
+      ((defender.facing === 1 && defender.vx < -10) || (defender.facing === -1 && defender.vx > 10));
+    const canBlock =
+      defender.grounded &&
+      (defender.state === 'crouch' || isHoldingBack) &&
+      defender.state !== 'attack' &&
+      defender.state !== 'recharge' &&
+      defender.state !== 'warmup';
+
+    if (canBlock) {
+      defender.hp = Math.max(1, defender.hp - m.chip);
+      defender.state = 'blockstun';
+      defender.stateTimer = m.blockstun;
+      defender.vx = hitDir * m.knockbackX * 0.45;
+      if (defender.def.meterType === 'momentum') {
+        defender.meter = Math.min(defender.maxMeter, defender.meter + 8);
+      }
+      audio.playBlock();
+      this.spawnSparks(p.x, p.y, '#d9ecff', 10, 260);
+      this.spawnCallout(p.x, p.y - 36, 'BLOCKED', '#b8d7f0');
+      this.hitstop = 0.035;
+      return;
+    }
+
+    const dmg = Math.round(m.damage);
+    defender.hp = Math.max(0, defender.hp - dmg);
+    attacker.damageDealt += dmg;
+    attacker.comboCount += 1;
+    attacker.comboDisplayTimer = 1.45;
+    attacker.maxComboLanded = Math.max(attacker.maxComboLanded, attacker.comboCount);
+
+    audio.playHit(true);
+    this.spawnSparks(p.x, p.y, '#f0b865', 18, 420);
+    this.spawnShockwave(p.x, p.y, '#f0b865', 80, 4);
+    this.spawnCallout(p.x, p.y - 42, 'SHOE SMACK!', '#f0b865');
+    this.hitstop = 0.065;
+    this.triggerShake(8, 0.16);
+
+    defender.currentMove = null;
+    defender.currentMoveKey = null;
+    defender.flashColor = '#f0b865';
+    defender.flashTimer = 0.14;
+    defender.vx = hitDir * m.knockbackX;
+    defender.vy = m.knockbackY;
+    defender.state = 'hitstun';
+    defender.stateTimer = m.hitstun;
+  }
+
   _startAttack(f, moveKey) {
     const m = f.def.moves[moveKey];
     if (!m) return false;
@@ -680,6 +1018,31 @@ export class KombatEngine {
         f.flashTimer = 0.25;
       }
       return false;
+    }
+
+    // Check ShaNet Warmth lockout & Shoe availability
+    if (f.def.meterType === 'warmth') {
+      if (m.meterCost > 0 && f.isTooCold) {
+        if (f.flashTimer <= 0) {
+          this.spawnCallout(f.x, f.y - 190, 'TOO COLD! GO TO HEATER!', '#8fdcff');
+          audio.playLowMeterBeep();
+          f.flashColor = '#8fdcff';
+          f.flashTimer = 0.28;
+        }
+        return false;
+      }
+      if (m.isShoeThrow && f.shoes <= 0) {
+        if (f.flashTimer <= 0) {
+          this.spawnCallout(f.x, f.y - 190, 'NO SHOES! PRESS [R]', '#f0b865');
+          audio.playLowMeterBeep();
+          f.flashColor = '#f0b865';
+          f.flashTimer = 0.22;
+        }
+        return false;
+      }
+      if (m.meterCost) {
+        f.meter = Math.max(0, f.meter - m.meterCost);
+      }
     }
 
     // Consume Ken's metabolic meter
@@ -944,6 +1307,29 @@ export class KombatEngine {
       }
     }
 
+    // 1b. SHANET AI: Head to nearest Space Heater when chilly, or recover dropped shoes!
+    if (me.id === 'shanet' && me.grounded) {
+      if (me.meter < 26 || (me.wasChilly && me.meter < 72 && me.isNearHeater)) {
+        if (me.isNearHeater) {
+          if (dist > 175 && Math.random() < 0.6) inp.tech = true;
+          else if (dist < 165 && me.meter >= 15) inp.heavy = true; // Push rushing opponent back!
+        } else {
+          const distLeft = Math.abs(me.x - HEATER_LEFT_X);
+          const distRight = Math.abs(me.x - HEATER_RIGHT_X);
+          const goLeft = distLeft < distRight;
+          if (goLeft) inp.left = true;
+          else inp.right = true;
+        }
+        this.aiIntent[slot] = inp;
+        return inp;
+      }
+      if (me.shoes === 0 && dist > 210 && Math.random() < 0.65) {
+        inp.tech = true; // Recover shoes!
+        this.aiIntent[slot] = inp;
+        return inp;
+      }
+    }
+
     // 2. React defensively when opponent attacks at close range
     if (opp.state === 'attack' && dist < 210 && Math.random() < cfg.blockChance) {
       if (towardLeft) inp.right = true;
@@ -953,11 +1339,13 @@ export class KombatEngine {
       return inp;
     }
 
-    // 3. Punish Ken while recharging!
-    if (opp.state === 'recharge') {
+    // 3. Punish Ken while recharging or ShaNet while warming up!
+    if (opp.state === 'recharge' || opp.state === 'warmup') {
       if (dist > 170) {
         if (me.id === 'voss' && Math.random() < 0.65) {
           inp.special2 = true; // Dropkick punish!
+        } else if (me.id === 'shanet' && me.shoes > 0 && !me.isTooCold) {
+          inp.special2 = true; // Flying shoe snipe!
         } else if (me.id === 'ken' && Math.random() < 0.55) {
           inp.special1 = true;
         } else {
@@ -973,28 +1361,37 @@ export class KombatEngine {
 
     // 4. Range-based offense & footsies
     if (dist > 260) {
-      if (towardLeft) inp.left = true;
-      else inp.right = true;
+      if (me.id === 'shanet' && !isAttract && !me.isTooCold && Math.random() < cfg.aggro * 0.48) {
+        if (me.shoes > 0 && Math.random() < 0.62) inp.special2 = true; // Hurl shoe from full screen!
+        else if (dist < 350) inp.special1 = true; // Acoustic Megaphone Roar!
+        else if (towardLeft) inp.left = true;
+        else inp.right = true;
+      } else {
+        if (towardLeft) inp.left = true;
+        else inp.right = true;
 
-      if (!isAttract && Math.random() < cfg.aggro * 0.25) {
-        if (me.id === 'voss') {
-          if (Math.random() < 0.55) inp.tech = true; // Vault close
-          else inp.special2 = true;
-        } else if (me.meter > 35) {
-          inp.special1 = true;
+        if (!isAttract && Math.random() < cfg.aggro * 0.25) {
+          if (me.id === 'voss') {
+            if (Math.random() < 0.55) inp.tech = true; // Vault close
+            else inp.special2 = true;
+          } else if (me.id === 'ken' && me.meter > 35) {
+            inp.special1 = true;
+          }
         }
       }
     } else if (dist > 135) {
       const r = Math.random();
       if (r < cfg.aggro * 0.35) {
         if (me.id === 'voss') inp.heavy = true; // Long-reach crutch sweep
-        else if (me.meter > 30) inp.special2 = true; // Seismic ground slam
+        else if (me.id === 'shanet' && !me.isTooCold) inp.heavy = true; // Booming Sonic Shout!
+        else if (me.id === 'ken' && me.meter > 30) inp.special2 = true; // Seismic ground slam
         else {
           if (towardLeft) inp.left = true;
           else inp.right = true;
         }
       } else if (r < cfg.aggro * 0.55) {
-        inp.special2 = true;
+        if (me.id === 'shanet' && me.shoes > 0) inp.special2 = true;
+        else inp.special1 = true;
       } else if (r < 0.85) {
         if (towardLeft) inp.left = true;
         else inp.right = true;
