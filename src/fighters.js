@@ -5,13 +5,13 @@ export const FIGHTERS = {
     id: 'voss',
     name: 'VOSS',
     epithet: 'THE IRON PENDULUM',
-    style: 'Crutch-Vaulting Kick Specialist',
+    style: 'Crutch-Braced Street Kicker',
     description:
-      'Turns twin forged-titanium forearm crutches into precision fulcrums, launching rapid sweeping kicks and airborne dropkicks from unexpected angles.',
+      'An everyday mid-30s scrapper in a worn hoodie and blue jeans who relies on forearm crutches to move—planting them hard to whip unpredictable, long-range kicks.',
     signatureLabel: 'MOMENTUM & CRUTCH VAULT',
     signatureDesc:
       'Landing kicks & vaults builds Momentum. At 50%+ Momentum, Specials trigger EX Kinetic Overdrive.',
-    quote: '"Steel bends. Willpower doesn\'t."',
+    quote: '"Don\'t judge the crutches—watch the feet."',
     maxHp: 1000,
     walkSpeed: 335,
     jumpVel: -760,
@@ -111,72 +111,72 @@ export const FIGHTERS = {
       <svg viewBox="0 0 260 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Voss portrait">
         <defs>
           <radialGradient id="vossBg" cx="50%" cy="38%" r="72%">
-            <stop offset="0%" stop-color="#4e2318"/>
-            <stop offset="55%" stop-color="#1e1310"/>
+            <stop offset="0%" stop-color="#3e271c"/>
+            <stop offset="56%" stop-color="#1c1512"/>
             <stop offset="100%" stop-color="#0a0807"/>
           </radialGradient>
           <linearGradient id="vossSkin" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#e3b189"/>
-            <stop offset="55%" stop-color="#c48a62"/>
-            <stop offset="100%" stop-color="#7c4b30"/>
+            <stop offset="0%" stop-color="#e4ba98"/>
+            <stop offset="58%" stop-color="#c99874"/>
+            <stop offset="100%" stop-color="#8c5e41"/>
           </linearGradient>
-          <linearGradient id="vossSteel" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stop-color="#dbe9f2"/>
-            <stop offset="48%" stop-color="#7f97a8"/>
-            <stop offset="100%" stop-color="#3a4c59"/>
+          <linearGradient id="vossAluminum" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#d8e0e6"/>
+            <stop offset="50%" stop-color="#8f9ca6"/>
+            <stop offset="100%" stop-color="#4e5962"/>
           </linearGradient>
-          <linearGradient id="vossGi" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#353130"/>
-            <stop offset="100%" stop-color="#171414"/>
+          <linearGradient id="vossHoodie" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#4c5560"/>
+            <stop offset="60%" stop-color="#343b44"/>
+            <stop offset="100%" stop-color="#1f242b"/>
           </linearGradient>
         </defs>
         <rect width="260" height="260" fill="url(#vossBg)"/>
-        <!-- Torchlight glow pillars -->
+        <!-- Torchlit temple pillars behind -->
         <rect x="14" y="18" width="24" height="242" fill="#17110e" opacity="0.8"/>
         <rect x="222" y="18" width="24" height="242" fill="#17110e" opacity="0.8"/>
-        <circle cx="38" cy="110" r="36" fill="#ff7b24" opacity="0.18"/>
-        <circle cx="222" cy="110" r="36" fill="#ff7b24" opacity="0.18"/>
-        <!-- Twin Titanium Crutches behind/flanking -->
-        <g stroke="#0e1419" stroke-width="2">
-          <rect x="34" y="106" width="12" height="162" rx="4" transform="rotate(-14 40 185)" fill="url(#vossSteel)"/>
-          <path d="M22 128 Q42 108 60 124 L54 136 Q41 124 28 139 Z" fill="url(#vossSteel)"/>
-          <rect x="210" y="96" width="12" height="168" rx="4" transform="rotate(10 216 180)" fill="url(#vossSteel)"/>
-          <path d="M196 116 Q216 98 234 114 L228 126 Q216 114 202 128 Z" fill="url(#vossSteel)"/>
+        <circle cx="38" cy="110" r="36" fill="#ff7b24" opacity="0.16"/>
+        <circle cx="222" cy="110" r="36" fill="#ff7b24" opacity="0.16"/>
+        <!-- Everyday Aluminum Forearm Crutches -->
+        <g stroke="#14181c" stroke-width="2">
+          <rect x="30" y="128" width="11" height="140" rx="3" transform="rotate(-10 35 198)" fill="url(#vossAluminum)"/>
+          <path d="M20 140 Q38 122 56 136 L52 148 Q38 136 26 150 Z" fill="#2e343a"/>
+          <rect x="218" y="124" width="11" height="144" rx="3" transform="rotate(9 223 196)" fill="url(#vossAluminum)"/>
+          <path d="M204 134 Q222 118 240 132 L235 144 Q222 132 209 146 Z" fill="#2e343a"/>
         </g>
-        <!-- Shoulders & Athletic Torso -->
-        <path d="M46 260 L64 168 Q88 144 130 144 Q172 144 196 168 L214 260 Z" fill="url(#vossGi)" stroke="#0d0b0a" stroke-width="3"/>
-        <!-- Crimson Gi Lapels -->
-        <path d="M98 146 L132 214 L112 222 L78 156 Z" fill="#b8252a"/>
-        <path d="M162 146 L128 214 L148 222 L182 156 Z" fill="#921a1e"/>
-        <!-- Chest / Neck -->
-        <path d="M108 140 L152 140 L130 198 Z" fill="url(#vossSkin)"/>
-        <rect x="114" y="114" width="32" height="36" rx="10" fill="url(#vossSkin)"/>
-        <!-- Muscular Arms & Forearm Wraps -->
-        <path d="M64 170 Q42 192 48 234 L76 238 Q76 206 86 184 Z" fill="url(#vossSkin)"/>
-        <path d="M196 170 Q218 192 212 234 L184 238 Q184 206 174 184 Z" fill="url(#vossSkin)"/>
-        <rect x="44" y="216" width="32" height="22" rx="4" fill="#d8cdb8" opacity="0.9"/>
-        <rect x="184" y="216" width="32" height="22" rx="4" fill="#d8cdb8" opacity="0.9"/>
-        <!-- Head -->
-        <path d="M94 74 Q94 36 130 36 Q166 36 166 74 L161 112 Q156 132 130 136 Q104 132 99 112 Z" fill="url(#vossSkin)" stroke="#24130d" stroke-width="2.5"/>
-        <!-- Jaw Shadow & Cheek Scar -->
-        <path d="M130 136 Q154 132 160 110 L164 78 Q154 114 130 124 Z" fill="#5a321d" opacity="0.45"/>
-        <line x1="106" y1="101" x2="118" y2="107" stroke="#854533" stroke-width="2" stroke-linecap="round"/>
-        <!-- Swept Dark Hair -->
-        <path d="M84 82 Q78 44 108 26 Q134 14 166 30 Q184 44 178 82 Q168 60 156 54 Q146 66 134 52 Q116 66 102 56 Q92 66 84 82 Z" fill="#171413" stroke="#080707" stroke-width="2"/>
-        <path d="M104 28 L124 44 L138 22 L152 44 L172 34" fill="none" stroke="#362c28" stroke-width="2.5"/>
-        <!-- Intense Brows & Eyes -->
-        <path d="M104 79 L123 84" stroke="#181210" stroke-width="4.5" stroke-linecap="round"/>
-        <path d="M156 79 L137 84" stroke="#181210" stroke-width="4.5" stroke-linecap="round"/>
-        <ellipse cx="114" cy="89" rx="7" ry="3.5" fill="#fff"/>
-        <ellipse cx="146" cy="89" rx="7" ry="3.5" fill="#fff"/>
-        <circle cx="115" cy="89" r="2.7" fill="#1b1512"/>
-        <circle cx="145" cy="89" r="2.7" fill="#1b1512"/>
-        <!-- Nose & Determined Mouth -->
-        <path d="M130 88 L127 104 L134 105" fill="none" stroke="#6d3d24" stroke-width="2.2" stroke-linecap="round"/>
-        <path d="M118 117 Q130 114 142 117" fill="none" stroke="#532a19" stroke-width="2.8" stroke-linecap="round"/>
-        <!-- Kinetic Cyan Accent Glint on Crutches -->
-        <line x1="36" y1="145" x2="48" y2="195" stroke="#55dcff" stroke-width="2.5" opacity="0.75"/>
-        <line x1="218" y1="138" x2="210" y2="188" stroke="#55dcff" stroke-width="2.5" opacity="0.75"/>
+        <!-- Casual Relaxed Mid-30s Pullover Hoodie (softer, non-muscular shoulders & torso) -->
+        <path d="M40 260 L54 176 Q76 148 130 148 Q184 148 206 176 L220 260 Z" fill="url(#vossHoodie)" stroke="#121519" stroke-width="3"/>
+        <!-- Bunched Hood Collar -->
+        <path d="M84 148 Q106 168 130 172 Q154 168 176 148 Q166 132 130 134 Q94 132 84 148 Z" fill="#292f37" stroke="#121519" stroke-width="2.5"/>
+        <!-- Hoodie Drawstrings & Kangaroo Pocket Seam -->
+        <path d="M116 168 Q113 198 115 216" fill="none" stroke="#cfd4d9" stroke-width="3" stroke-linecap="round"/>
+        <path d="M144 168 Q147 198 145 216" fill="none" stroke="#cfd4d9" stroke-width="3" stroke-linecap="round"/>
+        <path d="M86 242 Q130 236 174 242" fill="none" stroke="#22272e" stroke-width="2.5"/>
+        <!-- Hoodie Sleeves gripping crutches -->
+        <path d="M54 176 Q38 202 44 258 L76 258 Q74 220 82 192 Z" fill="#3a424c" stroke="#14181d" stroke-width="2"/>
+        <path d="M206 176 Q222 202 216 258 L184 258 Q186 220 178 192 Z" fill="#3a424c" stroke="#14181d" stroke-width="2"/>
+        <!-- Peek of Blue Jeans Waistband at Bottom -->
+        <rect x="76" y="248" width="108" height="14" fill="#2d5480" stroke="#13263b" stroke-width="2"/>
+        <!-- Neck -->
+        <rect x="112" y="118" width="36" height="32" rx="10" fill="url(#vossSkin)"/>
+        <!-- Mid-30s Regular-Guy Head (slightly fuller cheeks & relaxed jaw) -->
+        <path d="M92 78 Q92 38 130 38 Q168 38 168 78 L165 114 Q160 138 130 142 Q100 138 95 114 Z" fill="url(#vossSkin)" stroke="#2b1810" stroke-width="2.5"/>
+        <!-- Scruffy 5-o'clock Stubble -->
+        <path d="M96 106 Q104 134 130 140 Q156 134 164 106 Q156 118 144 116 Q130 112 116 116 Q104 118 96 106 Z" fill="#473328" opacity="0.48"/>
+        <!-- Messy Everyday Mid-30s Brown Hair (slightly tousled, natural hairline) -->
+        <path d="M90 80 Q88 46 112 34 Q134 26 156 36 Q174 48 170 80 Q162 62 150 56 Q134 52 114 58 Q100 62 90 80 Z" fill="#3a2a21" stroke="#1b120e" stroke-width="2"/>
+        <path d="M108 38 Q126 48 144 37" fill="none" stroke="#533d31" stroke-width="2.5"/>
+        <!-- Under-eye tiredness & gritty focus -->
+        <path d="M104 82 L122 84" stroke="#2c1e17" stroke-width="3.8" stroke-linecap="round"/>
+        <path d="M156 82 L138 84" stroke="#2c1e17" stroke-width="3.8" stroke-linecap="round"/>
+        <ellipse cx="114" cy="91" rx="6.5" ry="3.2" fill="#f7f3ee"/>
+        <ellipse cx="146" cy="91" rx="6.5" ry="3.2" fill="#f7f3ee"/>
+        <circle cx="115" cy="91" r="2.5" fill="#231a14"/>
+        <circle cx="145" cy="91" r="2.5" fill="#231a14"/>
+        <path d="M107 97 Q114 99 120 97 M140 97 Q146 99 153 97" fill="none" stroke="#8f5d42" stroke-width="1.5" opacity="0.7"/>
+        <!-- Nose & Wry Gritty Mouth -->
+        <path d="M130 89 L127 106 L135 107" fill="none" stroke="#7d4d34" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M118 120 Q131 118 143 121" fill="none" stroke="#5c3221" stroke-width="2.6" stroke-linecap="round"/>
       </svg>
     `,
   },

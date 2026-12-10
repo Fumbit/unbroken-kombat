@@ -366,10 +366,10 @@ export class KombatRenderer {
     let frontCrutchTop = { x: 24, y: torsoY + 12 };
     let frontCrutchTip = { x: 34, y: 0 };
 
-    let backFoot = { x: -14, y: -4 };
-    let frontFoot = { x: 16, y: -4 };
-    let kneeFront = { x: 18, y: -38 };
-    let kneeBack = { x: -10, y: -38 };
+    let backFoot = { x: -12, y: -5 };
+    let frontFoot = { x: 14, y: -9 };
+    let kneeFront = { x: 24, y: -40 };
+    let kneeBack = { x: -20, y: -36 };
 
     if (f.state === 'walk') {
       const stride = Math.sin(t * 11);
@@ -378,8 +378,11 @@ export class KombatRenderer {
       torsoTilt = 0.16;
       frontCrutchTip = { x: 28 + stride * 24, y: Math.min(0, -stride * 10) };
       backCrutchTip = { x: -26 - stride * 24, y: Math.min(0, stride * 10) };
-      frontFoot = { x: 14 - stride * 18, y: -6 - Math.max(0, -stride) * 14 };
-      backFoot = { x: -12 + stride * 18, y: -6 - Math.max(0, stride) * 14 };
+      // Crutch-carried swing gait: legs trail slightly uneven as he swings forward on crutches
+      frontFoot = { x: 10 - stride * 16, y: -10 - Math.max(0, -stride) * 14 };
+      backFoot = { x: -14 + stride * 14, y: -6 - Math.max(0, stride) * 10 };
+      kneeFront = { x: 20 - stride * 12, y: -42 };
+      kneeBack = { x: -18 + stride * 10, y: -38 };
     } else if (f.state === 'crouch' || f.state === 'blockstun') {
       crouchShift = 30;
       torsoY = -78;
@@ -408,7 +411,7 @@ export class KombatRenderer {
     } else if (f.state === 'victory') {
       torsoTilt = -0.05;
       torsoY = -108 + Math.sin(t * 4) * 2;
-      // Confident heroic salute raising front crutch slightly
+      // Raises one crutch in a gritty victory salute
       frontCrutchTop = { x: 30, y: torsoY - 12 };
       frontCrutchTip = { x: 64, y: -158 };
       backCrutchTip = { x: -34, y: 0 };
@@ -420,20 +423,22 @@ export class KombatRenderer {
         backCrutchTip = { x: -38, y: 0 };
         frontCrutchTip = { x: 8, y: 0 };
         const ext = inActive ? 1 : Math.sin(moveP * Math.PI);
-        frontFoot = { x: 22 + ext * 102, y: -88 - ext * 14 };
-        kneeFront = { x: 18 + ext * 52, y: -82 };
+        const whip = Math.sin(f.moveElapsed * 36) * 8 * ext;
+        frontFoot = { x: 22 + ext * 102, y: -88 - ext * 14 + whip };
+        kneeFront = { x: 18 + ext * 52, y: -80 - whip * 0.5 };
         backFoot = { x: -10, y: -18 };
       } else if (moveKey === 'heavy') {
-        // Iron Arc Double Sweep: Braces firmly on crutches, swings BOTH legs forward in high-momentum arc!
+        // Iron Arc Double Sweep: Braces firmly on crutches, swings BOTH legs forward in a wide momentum whip!
         torsoTilt = -0.42;
         torsoY = -96;
         backCrutchTip = { x: -44, y: 0 };
         frontCrutchTip = { x: -12, y: 0 };
         const ext = inActive ? 1 : Math.sin(moveP * Math.PI);
-        frontFoot = { x: 16 + ext * 136, y: -72 - ext * 26 };
-        backFoot = { x: 4 + ext * 116, y: -56 - ext * 22 };
-        kneeFront = { x: 14 + ext * 68, y: -76 };
-        kneeBack = { x: 6 + ext * 56, y: -64 };
+        const whip = Math.sin(f.moveElapsed * 32) * 12 * ext;
+        frontFoot = { x: 16 + ext * 136, y: -72 - ext * 26 + whip };
+        backFoot = { x: 4 + ext * 116, y: -56 - ext * 22 - whip * 0.8 };
+        kneeFront = { x: 14 + ext * 68, y: -76 - whip * 0.4 };
+        kneeBack = { x: 6 + ext * 56, y: -64 + whip * 0.4 };
       } else if (moveKey === 'special1') {
         // Vault Cyclone: Spinning helicopter aerial kick!
         const spin = Math.sin(f.moveElapsed * 28);
@@ -462,97 +467,109 @@ export class KombatRenderer {
 
     const hipX = 0;
     const hipY = torsoY + 40;
-    const giDark = isGhost ? '#3ec5e8' : '#262322';
-    const giTrim = isGhost ? '#8be8ff' : '#b8252a';
-    const skin = isGhost ? '#55dcff' : '#d69d75';
-    const steel = isGhost ? '#9ef0ff' : '#96adbD';
-    const steelHighlight = '#e3f4ff';
+    const hoodieMain = isGhost ? '#3ec5e8' : '#3c444f';
+    const hoodieDark = isGhost ? '#2b8ea8' : '#282e36';
+    const jeansFront = isGhost ? '#55dcff' : '#356091';
+    const jeansBack = isGhost ? '#2d9bb8' : '#26466b';
+    const skin = isGhost ? '#55dcff' : '#d8a683';
+    const steel = isGhost ? '#9ef0ff' : '#96a5b0';
+    const steelHighlight = '#d5e0e8';
 
     // 1. Back Forearm Crutch
     this._drawCrutch(ctx, backCrutchTop.x, backCrutchTop.y, backCrutchTip.x, backCrutchTip.y, steel, '#3ec5e8', true);
 
-    // 2. Back Leg
-    this._drawLimb(ctx, hipX - 6, hipY, kneeBack.x, kneeBack.y, backFoot.x, backFoot.y, '#1c1a1a', '#2b2420', 14, 11);
+    // 2. Back Leg (Slimmer blue jeans leg with visible orthotic knee/ankle brace & sneaker)
+    this._drawLimb(ctx, hipX - 6, hipY, kneeBack.x, kneeBack.y, backFoot.x, backFoot.y, jeansBack, '#d4d0c8', 11, 8.5);
+    if (!isGhost) {
+      this._drawLegBrace(ctx, kneeBack.x, kneeBack.y, backFoot.x, backFoot.y);
+    }
 
-    // 3. Torso (Athletic Tapered Martial Arts Gi)
+    // 3. Torso (Relaxed mid-30s average-build pullover hoodie — not muscular!)
     ctx.save();
     ctx.translate(hipX, hipY);
     ctx.rotate(torsoTilt);
 
-    // Flowing crimson sash belt tails
-    const sashWave = Math.sin(t * 9) * 8;
-    ctx.strokeStyle = giTrim;
-    ctx.lineWidth = 6;
-    ctx.lineCap = 'round';
+    // Draped Hood resting behind shoulders
+    ctx.fillStyle = hoodieDark;
+    ctx.strokeStyle = '#111418';
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
-    ctx.moveTo(-4, -2);
-    ctx.quadraticCurveTo(-24, 18 + sashWave, -34, 34 + sashWave);
+    ctx.ellipse(-12, -50, 15, 11, -0.35, 0, Math.PI * 2);
+    ctx.fill();
     ctx.stroke();
 
-    // Torso Polygon
-    ctx.fillStyle = giDark;
-    ctx.strokeStyle = '#0d0b0a';
+    // Relaxed, slightly rounded everyday hoodie torso
+    ctx.fillStyle = hoodieMain;
+    ctx.strokeStyle = '#111418';
     ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.moveTo(-16, 4);
-    ctx.lineTo(-22, -52);
-    ctx.lineTo(24, -52);
-    ctx.lineTo(16, 4);
+    ctx.moveTo(-20, 6);
+    ctx.quadraticCurveTo(-24, -22, -19, -52);
+    ctx.lineTo(19, -52);
+    ctx.quadraticCurveTo(25, -20, 22, 6);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // Crimson V-lapel & Belt
-    ctx.fillStyle = giTrim;
+    // Hoodie Hem, Front Kangaroo Pocket & Drawstrings
+    ctx.fillStyle = hoodieDark;
+    ctx.fillRect(-20, 0, 42, 7);
     ctx.beginPath();
-    ctx.moveTo(-12, -52);
-    ctx.lineTo(6, -8);
-    ctx.lineTo(15, -12);
-    ctx.lineTo(-2, -52);
+    ctx.moveTo(-8, -18);
+    ctx.lineTo(16, -18);
+    ctx.lineTo(18, -2);
+    ctx.lineTo(-10, -2);
     ctx.closePath();
     ctx.fill();
-    ctx.fillRect(-17, -6, 34, 9);
-
-    // Exposed Chest V
-    ctx.fillStyle = skin;
+    ctx.strokeStyle = '#d3d8de';
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(-4, -52);
-    ctx.lineTo(10, -52);
-    ctx.lineTo(5, -24);
-    ctx.closePath();
-    ctx.fill();
+    ctx.moveTo(6, -48);
+    ctx.lineTo(8, -29);
+    ctx.moveTo(12, -48);
+    ctx.lineTo(14, -30);
+    ctx.stroke();
 
-    // Head & Swept Hair
+    // Mid-30s Regular-Guy Head
     ctx.fillStyle = skin;
+    ctx.strokeStyle = '#1a120d';
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
-    ctx.arc(3, -72, 16, 0, Math.PI * 2);
+    ctx.arc(3, -70, 16, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Windswept Dark Hair
-    ctx.fillStyle = isGhost ? '#55dcff' : '#161312';
+    // Scruffy Jaw Stubble
+    if (!isGhost) {
+      ctx.fillStyle = 'rgba(68, 48, 36, 0.45)';
+      ctx.beginPath();
+      ctx.arc(4, -67, 14, 0.18, Math.PI - 0.55);
+      ctx.fill();
+    }
+
+    // Messy Everyday Mid-30s Brown Hair
+    ctx.fillStyle = isGhost ? '#55dcff' : '#3a2a21';
     ctx.beginPath();
-    ctx.moveTo(-14, -74);
-    ctx.quadraticCurveTo(-18, -96, 6, -94);
-    ctx.lineTo(22, -84);
-    ctx.lineTo(14, -76);
-    ctx.lineTo(4, -81);
-    ctx.lineTo(-10, -68);
+    ctx.arc(1, -74, 15.5, Math.PI * 0.95, Math.PI * 1.98);
+    ctx.quadraticCurveTo(10, -82, -13, -72);
     ctx.closePath();
     ctx.fill();
 
-    // Focused Eye Slit
+    // Focused Eye
     if (!isGhost) {
       ctx.fillStyle = '#fff';
-      ctx.fillRect(8, -75, 6, 3);
-      ctx.fillStyle = '#14100e';
-      ctx.fillRect(11, -75, 3, 3);
+      ctx.fillRect(8, -73, 5.5, 3);
+      ctx.fillStyle = '#1c1510';
+      ctx.fillRect(11, -73, 2.5, 3);
     }
 
     ctx.restore();
 
-    // 4. Front Leg (Hero Kicking Leg!)
-    this._drawLimb(ctx, hipX + 6, hipY, kneeFront.x, kneeFront.y, frontFoot.x, frontFoot.y, '#262322', '#c9332b', 15, 12);
+    // 4. Front Leg (Slimmer blue jeans leg with visible orthotic leg brace & worn sneaker)
+    this._drawLimb(ctx, hipX + 6, hipY, kneeFront.x, kneeFront.y, frontFoot.x, frontFoot.y, jeansFront, '#e2ddd4', 11.5, 8.5);
+    if (!isGhost) {
+      this._drawLegBrace(ctx, kneeFront.x, kneeFront.y, frontFoot.x, frontFoot.y);
+    }
 
     // 5. Kinetic Kick Arc Trail during active attack frames
     if (!isGhost && inActive) {
@@ -571,10 +588,10 @@ export class KombatRenderer {
       ctx.restore();
     }
 
-    // 6. Front Arm & Forearm Crutch (with wrapped wrists!)
+    // 6. Front Arm in Hoodie Sleeve gripping Forearm Crutch
     const shoulderX = hipX + Math.sin(torsoTilt) * 44 + 12;
     const shoulderY = hipY - Math.cos(torsoTilt) * 44;
-    this._drawArm(ctx, shoulderX, shoulderY, frontCrutchTop.x, frontCrutchTop.y, skin, '#dfd3be');
+    this._drawArm(ctx, shoulderX, shoulderY, frontCrutchTop.x, frontCrutchTop.y, hoodieMain, hoodieDark);
     this._drawCrutch(ctx, frontCrutchTop.x, frontCrutchTop.y, frontCrutchTip.x, frontCrutchTip.y, steelHighlight, '#55dcff', false);
 
     // Shield Glint on Block
@@ -585,6 +602,26 @@ export class KombatRenderer {
       ctx.arc(38, -88 + crouchShift * 0.4, 34, -0.9, 0.9);
       ctx.stroke();
     }
+  }
+
+  _drawLegBrace(ctx, kx, ky, fx, fy) {
+    ctx.save();
+    // Subtle metallic side strut + ankle/knee cuff straps over blue jeans
+    ctx.strokeStyle = '#9aa8b3';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(kx, ky);
+    ctx.lineTo(fx, fy);
+    ctx.stroke();
+
+    const mx = (kx + fx) * 0.5;
+    const my = (ky + fy) * 0.5;
+    ctx.fillStyle = '#20262c';
+    ctx.beginPath();
+    ctx.arc(kx, ky, 4, 0, Math.PI * 2);
+    ctx.arc(mx, my, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   }
 
   _drawCrutch(ctx, tx, ty, bx, by, metalColor, tipGlow, isBack) {

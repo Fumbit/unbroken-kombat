@@ -7,7 +7,7 @@ A 90s arcade-style 2D browser fighting game built with HTML5 Canvas, Vanilla CSS
 ## Fighters
 
 ### VOSS — *The Iron Pendulum*
-- **Style:** High-mobility crutch-vaulting kick specialist
+- **Style:** Crutch-braced mid-30s street kicker in a worn hoodie and blue jeans
 - **Signature Mechanic:** **Momentum & Crutch Vault** — Landing kicks and vaults builds Momentum. At 50%+ Momentum, Specials trigger **EX Overdrive** with bonus damage, reach, and kinetic impact trails.
 - **Moveset:**
   - **Light (`F`):** Pendulum Snap Kick — fast long-reach kick braced on twin forearm crutches
