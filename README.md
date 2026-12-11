@@ -36,6 +36,16 @@ A 90s arcade-style 2D browser fighting game built with HTML5 Canvas, Vanilla CSS
   - **Special 2 (`T`):** Flying Shoe Toss — hurls a retrievable shoe across the arena (2 shoes)
   - **Tech (`R` / `Space`):** Recover Shoes anywhere, or Warm Up fast by either corner Space Heater
 
+### HARPEEER — *The Stream Lycan*
+- **Style:** Wolf-Form transformer & cash-rain stream recharge fighter
+- **Signature Mechanic:** **Wolf Form & Make It Rain** — Starts transformed into a fierce, fast Wolf-Beast with crooked glasses and razor claws while his glamorous wife streams from her desk in the background with floating `$` signs. When his **Wolf Energy** runs out, he shrinks into a super-short, super-weak nerdy form until you press **`R` / `Space`** to pull out his wallet and rain cash toward the stream to transform right back!
+- **Moveset:**
+  - **Light (`F`):** Feral Claw Swipe — fast claw combo starter
+  - **Heavy (`G`):** Savage Fang Lunge — lunging twin-claw strike (uses Wolf Energy)
+  - **Special 1 (`H`):** Lunar Howl Uppercut — rising wolf slash anti-air (Wolf Form)
+  - **Special 2 (`T`):** Alpha Wolf Pounce — ferocious full-screen wolf leap (Wolf Form)
+  - **Tech (`R` / `Space`):** Make It Rain — rain cash from his wallet onto his wife's stream to refill Wolf Energy & unleash Wolf Form
+
 ## Controls
 
 ### 1P vs CPU (supports both WASD and Arrow layouts)

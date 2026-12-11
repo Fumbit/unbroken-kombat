@@ -544,6 +544,179 @@ export const FIGHTERS = {
       </svg>
     `,
   },
+
+  harpeeer: {
+    id: 'harpeeer',
+    name: 'HARPEEER',
+    epithet: 'THE STREAM LYCAN',
+    style: 'Wolf-Form Transformer & Cash-Rain Recharge',
+    description:
+      'A tiny, nerdy guy in glasses who transforms into a ferocious wolf-beast while powered up—while his glamorous wife streams from her desk in the background. When empty, he shrinks back down and rains cash from his wallet to recharge!',
+    signatureLabel: 'WOLF FORM & MAKE IT RAIN',
+    signatureDesc:
+      'Wolf Form hits hard & fast while draining Energy. At empty, he shrinks into super-weak Nerdy Form—press [R / SPACE] to pull out his wallet & rain cash on the stream to transform back!',
+    quote: '"Hold on babe, dropping a dono—NOW WATCH THE CLAWS!"',
+    maxHp: 980,
+    walkSpeed: 345,
+    jumpVel: -775,
+    width: 78,
+    height: 178,
+    meterName: 'WOLF ENERGY',
+    meterType: 'lycan',
+    meterColor: '#e8a236',
+    accentColor: '#45d47b',
+    stats: {
+      power: 94,
+      speed: 96,
+      reach: 84,
+      resilience: 62,
+    },
+    moves: {
+      light: {
+        name: 'Feral Claw Swipe',
+        startup: 0.1,
+        active: 0.12,
+        recovery: 0.14,
+        damage: 66,
+        chip: 10,
+        hitstun: 0.3,
+        blockstun: 0.16,
+        knockbackX: 160,
+        knockbackY: -60,
+        range: 112,
+        height: 52,
+        offsetY: -102,
+        heavy: false,
+        meterGain: 0,
+        meterCost: 4,
+      },
+      heavy: {
+        name: 'Savage Fang Lunge',
+        startup: 0.17,
+        active: 0.16,
+        recovery: 0.24,
+        damage: 138,
+        chip: 24,
+        hitstun: 0.46,
+        blockstun: 0.24,
+        knockbackX: 345,
+        knockbackY: -195,
+        range: 146,
+        height: 68,
+        offsetY: -98,
+        heavy: true,
+        launchVelX: 220,
+        launchVelY: 0,
+        meterGain: 0,
+        meterCost: 14,
+      },
+      special1: {
+        name: 'Lunar Howl Uppercut',
+        startup: 0.14,
+        active: 0.26,
+        recovery: 0.26,
+        damage: 156,
+        chip: 28,
+        hitstun: 0.52,
+        blockstun: 0.26,
+        knockbackX: 280,
+        knockbackY: -360,
+        range: 126,
+        height: 126,
+        offsetY: -118,
+        heavy: true,
+        isWolfSpecial: true,
+        launchVelX: 200,
+        launchVelY: -540,
+        meterGain: 0,
+        meterCost: 22,
+      },
+      special2: {
+        name: 'Alpha Wolf Pounce',
+        startup: 0.16,
+        active: 0.34,
+        recovery: 0.28,
+        damage: 168,
+        chip: 30,
+        hitstun: 0.54,
+        blockstun: 0.26,
+        knockbackX: 440,
+        knockbackY: -225,
+        range: 148,
+        height: 70,
+        offsetY: -86,
+        heavy: true,
+        isWolfSpecial: true,
+        launchVelX: 650,
+        launchVelY: -210,
+        meterGain: 0,
+        meterCost: 26,
+      },
+    },
+    portraitSvg: `
+      <svg viewBox="0 0 260 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Harpeeer portrait">
+        <defs>
+          <radialGradient id="harpBg" cx="50%" cy="35%" r="72%">
+            <stop offset="0%" stop-color="#2c2419"/>
+            <stop offset="56%" stop-color="#151418"/>
+            <stop offset="100%" stop-color="#09080a"/>
+          </radialGradient>
+          <linearGradient id="harpSkin" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#f2d2b6"/>
+            <stop offset="60%" stop-color="#d8ab88"/>
+            <stop offset="100%" stop-color="#9e6f4f"/>
+          </linearGradient>
+          <linearGradient id="wolfFur" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#4e4b52"/>
+            <stop offset="55%" stop-color="#2b292e"/>
+            <stop offset="100%" stop-color="#141317"/>
+          </linearGradient>
+        </defs>
+        <rect width="260" height="260" fill="url(#harpBg)"/>
+        <!-- Subtle Moonlit Glow & Floating Streamer Dollar Signs -->
+        <circle cx="130" cy="78" r="68" fill="#e8a236" opacity="0.14"/>
+        <text x="26" y="54" font-size="22" font-weight="900" fill="#45d47b" opacity="0.55">$</text>
+        <text x="218" y="64" font-size="24" font-weight="900" fill="#45d47b" opacity="0.55">$</text>
+        <text x="206" y="132" font-size="18" font-weight="900" fill="#45d47b" opacity="0.4">$</text>
+        <!-- Looming Fierce Wolf-Beast Spirit Looming Behind Harpeeer -->
+        <g opacity="0.92">
+          <path d="M44 196 L58 102 L48 44 L90 74 Q130 58 170 74 L212 44 L202 102 L216 196 Z" fill="url(#wolfFur)" stroke="#0c0b0e" stroke-width="3"/>
+          <!-- Wolf Inner Ears -->
+          <path d="M58 58 L80 76 L62 94 Z" fill="#54383b"/>
+          <path d="M202 58 L180 76 L198 94 Z" fill="#54383b"/>
+          <!-- Glowing Amber Wolf Eyes -->
+          <path d="M78 102 L106 112 L84 118 Z" fill="#ffb838"/>
+          <path d="M182 102 L154 112 L176 118 Z" fill="#ffb838"/>
+          <!-- Wolf Snout & Fangs -->
+          <path d="M108 130 L130 122 L152 130 L144 146 L116 146 Z" fill="#17161a"/>
+          <path d="M114 146 L120 158 L126 146 M134 146 L140 158 L146 146" fill="#f2ebe0"/>
+        </g>
+        <!-- Short Nerdy Harpeeer Foreground (hunched shoulders, collared polo & vest) -->
+        <path d="M62 260 L76 200 Q100 184 130 184 Q160 184 184 200 L198 260 Z" fill="#324052" stroke="#101318" stroke-width="2.6"/>
+        <path d="M104 184 L130 218 L156 184 Z" fill="#dfe4ea"/>
+        <!-- Nerdy Head (compact & wide-eyed) -->
+        <path d="M98 148 Q98 118 130 118 Q162 118 162 148 L158 178 Q152 194 130 196 Q108 194 102 178 Z" fill="url(#harpSkin)" stroke="#24160f" stroke-width="2.4"/>
+        <!-- Messy Nerdy Hair -->
+        <path d="M96 148 Q94 116 122 112 Q144 108 162 122 Q168 136 162 150 Q152 134 136 132 Q118 134 104 140 Z" fill="#3b281c" stroke="#160f0a" stroke-width="2"/>
+        <!-- Big Thick Nerdy Glasses -->
+        <g stroke="#181617" stroke-width="4" fill="rgba(215, 240, 255, 0.25)">
+          <circle cx="115" cy="156" r="14"/>
+          <circle cx="145" cy="156" r="14"/>
+          <line x1="129" y1="156" x2="131" y2="156"/>
+        </g>
+        <circle cx="115" cy="156" r="3" fill="#18120e"/>
+        <circle cx="145" cy="156" r="3" fill="#18120e"/>
+        <!-- Nervous/Excited Grin -->
+        <path d="M119 180 Q130 187 141 180" fill="none" stroke="#4f281b" stroke-width="2.5" stroke-linecap="round"/>
+        <!-- Fat Leather Wallet & Flying Cash Bills -->
+        <g transform="translate(178 202) rotate(-14)">
+          <rect x="0" y="10" width="46" height="32" rx="4" fill="#5c361c" stroke="#1a0e07" stroke-width="2.2"/>
+          <rect x="6" y="-2" width="32" height="16" rx="2" fill="#45d47b" stroke="#134525" stroke-width="1.8"/>
+          <text x="16" y="11" font-size="13" font-weight="900" fill="#10381e">$</text>
+        </g>
+      </svg>
+    `,
+  },
 };
 
-export const FIGHTER_LIST = [FIGHTERS.voss, FIGHTERS.ken, FIGHTERS.shanet];
+export const FIGHTER_LIST = [FIGHTERS.voss, FIGHTERS.ken, FIGHTERS.shanet, FIGHTERS.harpeeer];

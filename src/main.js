@@ -244,19 +244,17 @@ function renderRosterCards() {
 
     card.innerHTML = `
       <div class="card-badges">${badges.join('')}</div>
-      <div class="fighter-card-top">
-        <div class="portrait-box">${fighter.portraitSvg}</div>
+      <div class="portrait-box">${fighter.portraitSvg}</div>
+      <div class="fighter-info">
         <div>
           <div class="fighter-name">${fighter.name}</div>
           <div class="fighter-epithet">${fighter.epithet}</div>
         </div>
-      </div>
-      <div class="fighter-info">
         <p class="fighter-desc">${fighter.description}</p>
         <div class="stat-bars">
-          <div class="stat-row"><span>POWER</span><div class="stat-track"><div class="stat-fill" style="width:${fighter.stats.power}%"></div></div></div>
-          <div class="stat-row"><span>SPEED</span><div class="stat-track"><div class="stat-fill" style="width:${fighter.stats.speed}%"></div></div></div>
-          <div class="stat-row"><span>REACH</span><div class="stat-track"><div class="stat-fill" style="width:${fighter.stats.reach}%"></div></div></div>
+          <div class="stat-row"><span>PWR ${fighter.stats.power}</span><div class="stat-track"><div class="stat-fill" style="width:${fighter.stats.power}%"></div></div></div>
+          <div class="stat-row"><span>SPD ${fighter.stats.speed}</span><div class="stat-track"><div class="stat-fill" style="width:${fighter.stats.speed}%"></div></div></div>
+          <div class="stat-row"><span>RCH ${fighter.stats.reach}</span><div class="stat-track"><div class="stat-fill" style="width:${fighter.stats.reach}%"></div></div></div>
         </div>
         <div class="signature-callout">
           <strong>${fighter.signatureLabel}:</strong> ${fighter.signatureDesc}
@@ -335,9 +333,17 @@ function showResultScreen(winnerIdx, winner, loser, wins) {
       ? winner.rechargesCompleted
       : winner.id === 'shanet'
         ? winner.shoesThrown
-        : winner.vaultsUsed;
+        : winner.id === 'harpeeer'
+          ? winner.cashRainsCompleted
+          : winner.vaultsUsed;
   const specialStatLbl =
-    winner.id === 'ken' ? 'RECHARGES' : winner.id === 'shanet' ? 'SHOES THROWN' : 'CRUTCH VAULTS';
+    winner.id === 'ken'
+      ? 'RECHARGES'
+      : winner.id === 'shanet'
+        ? 'SHOES THROWN'
+        : winner.id === 'harpeeer'
+          ? 'CASH RAINS'
+          : 'CRUTCH VAULTS';
 
   resultStats.innerHTML = `
     <div>

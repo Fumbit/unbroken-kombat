@@ -517,6 +517,55 @@ class ArcadeAudio {
     });
   }
 
+  playWolfHowl() {
+    this.init();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    [220, 330].forEach((base, idx) => {
+      const osc = this.ctx.createOscillator();
+      const filter = this.ctx.createBiquadFilter();
+      const gain = this.ctx.createGain();
+      osc.type = idx === 0 ? 'sawtooth' : 'triangle';
+      osc.frequency.setValueAtTime(base, now);
+      osc.frequency.exponentialRampToValueAtTime(base * 2.15, now + 0.2);
+      osc.frequency.exponentialRampToValueAtTime(base * 1.45, now + 0.56);
+
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(850, now);
+      filter.Q.value = 2.4;
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(idx === 0 ? 0.24 : 0.16, now + 0.12);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.sfxGain);
+      osc.start(now);
+      osc.stop(now + 0.6);
+    });
+  }
+
+  playCashRain() {
+    this.init();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    // Crisp arcade cash-register cha-ching chime!
+    [987.77, 1318.51, 1567.98].forEach((freq, idx) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      const t = now + idx * 0.055;
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.22, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+      osc.connect(gain);
+      gain.connect(this.sfxGain);
+      osc.start(t);
+      osc.stop(t + 0.24);
+    });
+  }
+
   playKO() {
     this.init();
     if (!this.ctx) return;

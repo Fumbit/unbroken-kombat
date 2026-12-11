@@ -26,7 +26,10 @@ export class FighterInstance {
     this.hp = fighterDef.maxHp;
     this.displayHp = fighterDef.maxHp;
 
-    this.meter = fighterDef.meterType === 'metabolic' || fighterDef.meterType === 'warmth' ? 100 : 30;
+    this.meter =
+      fighterDef.meterType === 'metabolic' || fighterDef.meterType === 'warmth' || fighterDef.meterType === 'lycan'
+        ? 100
+        : 30;
     this.maxMeter = 100;
     this.surgeTimer = 0; // Ken overdrive buff after insulin recharge
     this.lowBeepTimer = 0;
@@ -37,7 +40,11 @@ export class FighterInstance {
     this.isWarming = false;
     this.wasChilly = false;
 
-    this.state = 'idle'; // idle, walk, crouch, jump, attack, hitstun, blockstun, knockdown, vault, recharge, recover, warmup, ko, victory
+    // Harpeeer Wolf Form / Cash-Rain state
+    this.wasWolf = true;
+    this.cashRainsCompleted = 0;
+
+    this.state = 'idle'; // idle, walk, crouch, jump, attack, hitstun, blockstun, knockdown, vault, recharge, recover, warmup, raincash, ko, victory
     this.stateTimer = 0;
     this.animTime = 0;
 
@@ -83,6 +90,14 @@ export class FighterInstance {
     return this.def.meterType === 'warmth' && this.meter < 28;
   }
 
+  get isWolfForm() {
+    return this.def.meterType === 'lycan' && this.meter > 8;
+  }
+
+  get isWeakNerdy() {
+    return this.def.meterType === 'lycan' && this.meter <= 8;
+  }
+
   get isNearHeater() {
     return (
       Math.abs(this.x - HEATER_LEFT_X) <= HEATER_RANGE ||
@@ -91,11 +106,18 @@ export class FighterInstance {
   }
 
   get hurtbox() {
-    const h =
-      this.state === 'crouch' || this.state === 'recharge' || this.state === 'warmup'
-        ? this.def.height * 0.72
-        : this.def.height;
-    const w = this.def.width;
+    let h = this.def.height;
+    if (this.isWeakNerdy) {
+      h = this.def.height * 0.54; // Super short crouched nerdy form!
+    } else if (
+      this.state === 'crouch' ||
+      this.state === 'recharge' ||
+      this.state === 'warmup' ||
+      this.state === 'raincash'
+    ) {
+      h = this.def.height * 0.72;
+    }
+    const w = this.isWeakNerdy ? this.def.width * 0.85 : this.def.width;
     return {
       x: this.x - w / 2,
       y: this.y - h,
@@ -110,11 +132,16 @@ export class FighterInstance {
     if (m.isShoeThrow) return null; // Shoe throw uses projectile collision
     if (this.moveElapsed < m.startup || this.moveElapsed > m.startup + m.active) return null;
 
-    const range = this.moveIsEx ? m.range * 1.15 : m.range;
+    let range = this.moveIsEx ? m.range * 1.15 : m.range;
+    let offsetY = m.offsetY;
+    if (this.isWeakNerdy) {
+      range *= 0.56; // Tiny weak slap reach when out of Wolf Energy!
+      offsetY = -58;
+    }
     const w = range;
     const h = m.height;
     const x = this.facing === 1 ? this.x + 6 : this.x - 6 - w;
-    const y = this.y + m.offsetY - h / 2;
+    const y = this.y + offsetY - h / 2;
     return { x, y, w, h };
   }
 
@@ -126,12 +153,16 @@ export class FighterInstance {
     this.facing = facing;
     this.hp = this.maxHp;
     this.displayHp = this.maxHp;
-    this.meter = this.def.meterType === 'metabolic' || this.def.meterType === 'warmth' ? 100 : 30;
+    this.meter =
+      this.def.meterType === 'metabolic' || this.def.meterType === 'warmth' || this.def.meterType === 'lycan'
+        ? 100
+        : 30;
     this.surgeTimer = 0;
     this.lowBeepTimer = 0;
     this.shoes = this.maxShoes;
     this.isWarming = false;
     this.wasChilly = false;
+    this.wasWolf = true;
     this.state = 'idle';
     this.stateTimer = 0;
     this.currentMove = null;
@@ -181,6 +212,9 @@ export class KombatEngine {
     this.callouts = [];
     this.projectiles = [];
     this.droppedShoes = [];
+    this.cashBills = [];
+    this.streamMoneySigns = [];
+    this.streamHypeTimer = 0;
     this.embers = this._createEmbers();
 
     this.aiDecisionTimer = [0, 0];
@@ -190,6 +224,10 @@ export class KombatEngine {
 
   get hasSpaceHeaters() {
     return this.fighters.some((f) => f.id === 'shanet');
+  }
+
+  get hasStreamerDesk() {
+    return this.fighters.some((f) => f.id === 'harpeeer');
   }
 
   _createEmbers() {
@@ -235,6 +273,9 @@ export class KombatEngine {
     this.callouts = [];
     this.projectiles = [];
     this.droppedShoes = [];
+    this.cashBills = [];
+    this.streamMoneySigns = [];
+    this.streamHypeTimer = 0;
     this.banner.timer = 0;
   }
 
@@ -264,6 +305,9 @@ export class KombatEngine {
     this.callouts = [];
     this.projectiles = [];
     this.droppedShoes = [];
+    this.cashBills = [];
+    this.streamMoneySigns = [];
+    this.streamHypeTimer = 0;
     this.setBanner(`ROUND ${this.round}`, 'READY YOUR STANCE', 1.2, '#e6ba63');
     audio.playGong();
   }
@@ -322,6 +366,7 @@ export class KombatEngine {
     const dt = Math.min(rawDt, 0.05);
     this.elapsed += dt;
     this._updateEmbers(dt);
+    this._updateCashAndStream(dt);
 
     if (this.shakeTime > 0) {
       this.shakeTime = Math.max(0, this.shakeTime - dt);
@@ -510,6 +555,19 @@ export class KombatEngine {
       }
     }
 
+    // Harpeeer Wolf Energy drain & Wolf -> Weak Nerdy Form transition
+    if (this.phase === 'active' && f.def.meterType === 'lycan' && f.state !== 'raincash' && f.state !== 'ko') {
+      if (f.meter > 0) {
+        f.meter = Math.max(0, f.meter - 4.2 * dt);
+      }
+      if (f.isWeakNerdy && f.wasWolf) {
+        f.wasWolf = false;
+        audio.playLowMeterBeep();
+        this.spawnSparks(f.x, f.y - 80, '#b5a898', 18, 280);
+        this.spawnCallout(f.x, f.y - 165, 'WOLF POWER EMPTY! [R] RAIN CASH', '#45d47b');
+      }
+    }
+
     // Auto-face opponent when neutral
     if (['idle', 'walk', 'crouch'].includes(f.state) && f.grounded) {
       f.facing = opp.x >= f.x ? 1 : -1;
@@ -632,16 +690,71 @@ export class KombatEngine {
       return;
     }
 
+    // HARPEEER Make It Rain Stance (pulls out wallet & rains cash toward his wife's stream!)
+    if (f.state === 'raincash') {
+      f.stateTimer += dt;
+      f.vx *= Math.pow(0.02, dt);
+      this._applyPhysics(f, dt);
+      this.streamHypeTimer = Math.max(this.streamHypeTimer, 0.5);
+
+      const castTime = 1.05;
+      // Shower green dollar bills from Harpeeer's wallet up toward the background streaming desk (640, 420)
+      if (Math.random() < 0.65) {
+        const targetX = 640 + (Math.random() - 0.5) * 140;
+        const targetY = 410 + (Math.random() - 0.5) * 45;
+        const dx = targetX - f.x;
+        const dy = targetY - (f.y - 60);
+        this.cashBills.push({
+          x: f.x + (Math.random() - 0.5) * 26,
+          y: f.y - 62,
+          vx: dx * 1.35 + (Math.random() - 0.5) * 90,
+          vy: dy * 1.35 - 120 - Math.random() * 80,
+          rot: (Math.random() - 0.5) * 1.4,
+          spin: (Math.random() - 0.5) * 10,
+          life: 0.78,
+          maxLife: 0.78,
+        });
+      }
+
+      if (f.stateTimer >= castTime) {
+        f.meter = 100;
+        f.wasWolf = true;
+        f.cashRainsCompleted += 1;
+        f.state = 'idle';
+        f.stateTimer = 0;
+        f.flashColor = '#e8a236';
+        f.flashTimer = 0.28;
+        this.streamHypeTimer = 2.0;
+        audio.playCashRain();
+        audio.playWolfHowl();
+        this.spawnShockwave(f.x, f.y - 90, '#e8a236', 185, 7);
+        this.spawnSparks(f.x, f.y - 90, '#45d47b', 20, 340);
+        this.spawnCallout(f.x, f.y - 190, 'WOLF FORM UNLEASHED!', '#ffb838');
+        this.triggerShake(9, 0.2);
+
+        // Transformation howl pushes back close opponents!
+        const dist = Math.abs(opp.x - f.x);
+        if (dist < 185 && opp.state !== 'ko' && opp.invulnTimer <= 0) {
+          const dir = opp.x >= f.x ? 1 : -1;
+          opp.vx = dir * 420;
+          opp.vy = -185;
+          opp.state = 'hitstun';
+          opp.stateTimer = 0.3;
+        }
+      }
+      return;
+    }
+
     // Attack Execution
     if (f.state === 'attack' && f.currentMove) {
       const m = f.currentMove;
       const prevElapsed = f.moveElapsed;
       f.moveElapsed += dt;
 
-      // Apply launch velocity / projectile / sonic cry right as active frames begin
+      // Apply launch velocity / projectile / sonic cry / wolf howl right as active frames begin
       if (prevElapsed < m.startup && f.moveElapsed >= m.startup) {
-        if (m.launchVelX) f.vx = f.facing * m.launchVelX;
-        if (m.launchVelY) f.vy = m.launchVelY;
+        if (m.launchVelX && !f.isWeakNerdy) f.vx = f.facing * m.launchVelX;
+        if (m.launchVelY && !f.isWeakNerdy) f.vy = m.launchVelY;
 
         if (m.isSonic) {
           const isRoar = f.currentMoveKey === 'special1';
@@ -653,6 +766,9 @@ export class KombatEngine {
           this.triggerShake(isRoar ? 9 : 5, 0.16);
         } else if (m.isShoeThrow) {
           this._spawnShoeProjectile(f, m);
+        } else if (m.isWolfSpecial) {
+          audio.playWolfHowl();
+          this.spawnSparks(f.x + f.facing * 24, f.y - 96, '#ffb838', 12, 280);
         } else {
           audio.playWhoosh(m.heavy ? 0.72 : 1.18);
         }
@@ -719,7 +835,7 @@ export class KombatEngine {
 
     // Neutral / Jump / Crouch / Walk — Accept Player Actions
     if (this.phase === 'active') {
-      // Signature Tech / Recharge / Recover
+      // Signature Tech / Recharge / Recover / Rain Cash
       if (inp.tech && f.techCooldown <= 0 && f.grounded) {
         if (f.id === 'voss') {
           this._startVossVault(f, inp);
@@ -731,6 +847,10 @@ export class KombatEngine {
         }
         if (f.id === 'shanet') {
           if (this._startShanetTech(f)) return;
+        }
+        if (f.id === 'harpeeer' && f.meter < 96) {
+          this._startHarpeeerCashRain(f);
+          return;
         }
       }
 
@@ -746,7 +866,8 @@ export class KombatEngine {
       }
 
       // Movement
-      const speedMult = f.isLowMeter || f.isTooCold ? 0.82 : f.surgeTimer > 0 ? 1.12 : 1.0;
+      const speedMult =
+        f.isWeakNerdy ? 0.76 : f.isLowMeter || f.isTooCold ? 0.82 : f.surgeTimer > 0 ? 1.12 : 1.0;
       const moveSpeed = f.def.walkSpeed * speedMult;
 
       if (f.grounded) {
@@ -1005,6 +1126,16 @@ export class KombatEngine {
     defender.stateTimer = m.hitstun;
   }
 
+  _startHarpeeerCashRain(f) {
+    f.state = 'raincash';
+    f.stateTimer = 0;
+    f.vx = 0;
+    f.techCooldown = 1.4;
+    this.streamHypeTimer = 1.4;
+    audio.playCashRain();
+    this.spawnCallout(f.x, f.y - 165, 'MAKING IT RAIN! $$$', '#45d47b');
+  }
+
   _startAttack(f, moveKey) {
     const m = f.def.moves[moveKey];
     if (!m) return false;
@@ -1018,6 +1149,22 @@ export class KombatEngine {
         f.flashTimer = 0.25;
       }
       return false;
+    }
+
+    // Check Harpeeer Weak Nerdy Form special lockout & Wolf Energy consumption
+    if (f.def.meterType === 'lycan') {
+      if (f.isWeakNerdy && (moveKey === 'special1' || moveKey === 'special2')) {
+        if (f.flashTimer <= 0) {
+          this.spawnCallout(f.x, f.y - 160, 'NO WOLF POWER! [R] RAIN CASH', '#45d47b');
+          audio.playLowMeterBeep();
+          f.flashColor = '#45d47b';
+          f.flashTimer = 0.26;
+        }
+        return false;
+      }
+      if (!f.isWeakNerdy && m.meterCost) {
+        f.meter = Math.max(0, f.meter - m.meterCost);
+      }
     }
 
     // Check ShaNet Warmth lockout & Shoe availability
@@ -1123,17 +1270,22 @@ export class KombatEngine {
       defender.grounded &&
       (defender.state === 'crouch' || isHoldingBack) &&
       defender.state !== 'attack' &&
-      defender.state !== 'recharge';
+      defender.state !== 'recharge' &&
+      defender.state !== 'raincash';
 
     const hitX = (hitbox.x + hitbox.w / 2 + defender.x) / 2;
     const hitY = hitbox.y + hitbox.h / 2;
 
     if (canBlock) {
-      const chipDmg = attacker.moveIsEx ? Math.round(m.chip * 1.3) : m.chip;
+      const chipDmg = attacker.isWeakNerdy
+        ? 4
+        : attacker.moveIsEx
+          ? Math.round(m.chip * 1.3)
+          : m.chip;
       defender.hp = Math.max(1, defender.hp - chipDmg);
       defender.state = 'blockstun';
       defender.stateTimer = m.blockstun;
-      defender.vx = attacker.facing * m.knockbackX * 0.52;
+      defender.vx = attacker.facing * m.knockbackX * (attacker.isWeakNerdy ? 0.25 : 0.52);
       if (defender.def.meterType === 'momentum') {
         defender.meter = Math.min(defender.maxMeter, defender.meter + 8);
       }
@@ -1144,13 +1296,15 @@ export class KombatEngine {
       return;
     }
 
-    // Calculate damage with modifiers (EX, Ken Surge, Ken Low Meter, Counter)
+    // Calculate damage with modifiers (EX, Ken Surge, Ken Low Meter, Harpeeer Weak Form, Counter)
     let dmg = m.damage;
     if (attacker.moveIsEx) dmg *= 1.28;
     if (attacker.surgeTimer > 0) dmg *= 1.18;
     if (attacker.isLowMeter) dmg *= 0.68;
+    if (attacker.isWeakNerdy) dmg *= 0.3; // Super weak when out of Wolf Energy!
 
-    const isCounter = defender.state === 'attack' || defender.state === 'recharge';
+    const isCounter =
+      defender.state === 'attack' || defender.state === 'recharge' || defender.state === 'raincash';
     if (isCounter) dmg *= 1.15;
     dmg = Math.round(dmg);
 
@@ -1171,15 +1325,16 @@ export class KombatEngine {
     attacker.comboDisplayTimer = 1.45;
     attacker.maxComboLanded = Math.max(attacker.maxComboLanded, attacker.comboCount);
 
-    audio.playHit(m.heavy || attacker.moveIsEx);
-    const sparkColor = attacker.moveIsEx ? '#55dcff' : m.heavy ? '#ff8b36' : '#f5d27a';
-    this.spawnSparks(hitX, hitY, sparkColor, m.heavy ? 22 : 12, m.heavy ? 460 : 300);
-    if (m.heavy || attacker.moveIsEx) {
+    const heavyHit = (m.heavy || attacker.moveIsEx) && !attacker.isWeakNerdy;
+    audio.playHit(heavyHit);
+    const sparkColor = attacker.moveIsEx ? '#55dcff' : heavyHit ? '#ff8b36' : '#f5d27a';
+    this.spawnSparks(hitX, hitY, sparkColor, heavyHit ? 22 : 10, heavyHit ? 460 : 240);
+    if (heavyHit) {
       this.spawnShockwave(hitX, hitY, sparkColor, attacker.moveIsEx ? 125 : 88, 5);
     }
 
-    this.hitstop = m.heavy || attacker.moveIsEx ? 0.085 : 0.042;
-    this.triggerShake(m.heavy || attacker.moveIsEx ? 11 : 5, m.heavy ? 0.2 : 0.1);
+    this.hitstop = heavyHit ? 0.085 : 0.036;
+    this.triggerShake(heavyHit ? 11 : 4, heavyHit ? 0.2 : 0.09);
 
     if (defenderHasArmor) {
       defender.flashColor = '#f0b865';
@@ -1190,6 +1345,8 @@ export class KombatEngine {
 
     if (defender.state === 'recharge') {
       this.spawnCallout(defender.x, defender.y - 190, 'RECHARGE INTERRUPTED!', '#e03c31');
+    } else if (defender.state === 'raincash') {
+      this.spawnCallout(defender.x, defender.y - 175, 'DONATION INTERRUPTED!', '#e03c31');
     } else if (isCounter) {
       this.spawnCallout(hitX, hitY - 46, 'COUNTER!', '#ff9642');
     }
@@ -1330,6 +1487,20 @@ export class KombatEngine {
       }
     }
 
+    // 1c. HARPEEER AI: When Wolf Energy is low/empty, back up and Make It Rain to transform back!
+    if (me.id === 'harpeeer' && me.meter <= 14 && me.grounded) {
+      if (dist > 240 || opp.state === 'knockdown') {
+        inp.tech = true;
+        this.aiIntent[slot] = inp;
+        return inp;
+      } else {
+        if (towardLeft) inp.right = true;
+        else inp.left = true;
+        this.aiIntent[slot] = inp;
+        return inp;
+      }
+    }
+
     // 2. React defensively when opponent attacks at close range
     if (opp.state === 'attack' && dist < 210 && Math.random() < cfg.blockChance) {
       if (towardLeft) inp.right = true;
@@ -1339,11 +1510,13 @@ export class KombatEngine {
       return inp;
     }
 
-    // 3. Punish Ken while recharging or ShaNet while warming up!
-    if (opp.state === 'recharge' || opp.state === 'warmup') {
+    // 3. Punish Ken while recharging, ShaNet warming up, or Harpeeer raining cash!
+    if (opp.state === 'recharge' || opp.state === 'warmup' || opp.state === 'raincash') {
       if (dist > 170) {
         if (me.id === 'voss' && Math.random() < 0.65) {
           inp.special2 = true; // Dropkick punish!
+        } else if (me.id === 'harpeeer' && me.isWolfForm && Math.random() < 0.7) {
+          inp.special2 = true; // Alpha Wolf Pounce!
         } else if (me.id === 'shanet' && me.shoes > 0 && !me.isTooCold) {
           inp.special2 = true; // Flying shoe snipe!
         } else if (me.id === 'ken' && Math.random() < 0.55) {
@@ -1374,6 +1547,8 @@ export class KombatEngine {
           if (me.id === 'voss') {
             if (Math.random() < 0.55) inp.tech = true; // Vault close
             else inp.special2 = true;
+          } else if (me.id === 'harpeeer' && me.isWolfForm) {
+            inp.special2 = true; // Alpha Wolf Pounce!
           } else if (me.id === 'ken' && me.meter > 35) {
             inp.special1 = true;
           }
@@ -1384,6 +1559,7 @@ export class KombatEngine {
       if (r < cfg.aggro * 0.35) {
         if (me.id === 'voss') inp.heavy = true; // Long-reach crutch sweep
         else if (me.id === 'shanet' && !me.isTooCold) inp.heavy = true; // Booming Sonic Shout!
+        else if (me.id === 'harpeeer' && me.isWolfForm) inp.heavy = true; // Savage Fang Lunge!
         else if (me.id === 'ken' && me.meter > 30) inp.special2 = true; // Seismic ground slam
         else {
           if (towardLeft) inp.left = true;
@@ -1442,6 +1618,47 @@ export class KombatEngine {
       c.y += c.vy * dt;
       c.life -= dt;
       if (c.life <= 0) this.callouts.splice(i, 1);
+    }
+  }
+
+  _updateCashAndStream(dt) {
+    if (this.streamHypeTimer > 0) {
+      this.streamHypeTimer = Math.max(0, this.streamHypeTimer - dt);
+    }
+
+    // Update flying cash bills thrown from Harpeeer's wallet
+    for (let i = this.cashBills.length - 1; i >= 0; i--) {
+      const b = this.cashBills[i];
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      b.vy += 260 * dt;
+      b.rot += b.spin * dt;
+      b.life -= dt;
+      if (b.life <= 0) this.cashBills.splice(i, 1);
+    }
+
+    // Spawn ambient floating '$' money signs rising around the background streaming desk
+    if (this.hasStreamerDesk) {
+      const spawnChance = this.streamHypeTimer > 0 ? 0.34 : 0.055;
+      if (Math.random() < spawnChance) {
+        this.streamMoneySigns.push({
+          x: 640 + (Math.random() - 0.5) * 165,
+          y: 418 + (Math.random() - 0.5) * 28,
+          vx: (Math.random() - 0.5) * 22,
+          vy: -42 - Math.random() * 38,
+          size: this.streamHypeTimer > 0 ? 18 + Math.random() * 8 : 14 + Math.random() * 6,
+          life: 1.4,
+          maxLife: 1.4,
+        });
+      }
+    }
+
+    for (let i = this.streamMoneySigns.length - 1; i >= 0; i--) {
+      const m = this.streamMoneySigns[i];
+      m.x += m.vx * dt;
+      m.y += m.vy * dt;
+      m.life -= dt;
+      if (m.life <= 0) this.streamMoneySigns.splice(i, 1);
     }
   }
 

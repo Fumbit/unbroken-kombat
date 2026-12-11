@@ -20,6 +20,11 @@ export class KombatRenderer {
     // 1. Arena Background
     this._drawArena(ctx, engine.elapsed);
 
+    // 1a. Background Streaming Desk (when Harpeeer is fighting!)
+    if (engine.hasStreamerDesk) {
+      this._drawStreamerDesk(ctx, engine);
+    }
+
     // 1b. Corner Space Heaters (when ShaNet is fighting!)
     if (engine.hasSpaceHeaters) {
       this._drawSpaceHeaters(ctx, engine);
@@ -47,8 +52,9 @@ export class KombatRenderer {
       this._drawFighter(ctx, f, engine.elapsed);
     }
 
-    // 4b. Active Flying Shoe Projectiles
+    // 4b. Active Flying Shoe Projectiles & Harpeeer Cash Bills
     this._drawProjectiles(ctx, engine);
+    this._drawCashBills(ctx, engine);
 
     // 5. Shockwaves, Particles & Floating Callouts
     this._drawEffects(ctx, engine);
@@ -333,6 +339,40 @@ export class KombatRenderer {
       }
     }
 
+    // Harpeeer Cash Rain Progress Ring & Weak Form Alert above head
+    if (f.id === 'harpeeer' && f.state !== 'ko') {
+      if (f.state === 'raincash') {
+        const pct = Math.min(1, f.stateTimer / 1.05);
+        const rx = f.x;
+        const ry = f.y - 134;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(rx, ry, 25, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(10, 18, 12, 0.88)';
+        ctx.fill();
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(rx, ry, 25, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
+        ctx.strokeStyle = '#45d47b';
+        ctx.stroke();
+        ctx.fillStyle = '#a8ffc8';
+        ctx.font = '800 13px "Barlow Condensed", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`$${Math.round(pct * 100)}`, rx, ry);
+        ctx.restore();
+      } else if (f.isWeakNerdy && Math.floor(time * 5) % 2 === 0) {
+        ctx.save();
+        ctx.fillStyle = '#45d47b';
+        ctx.font = '800 16px "Barlow Condensed", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('💸 WEAK FORM — [R] RAIN CASH!', f.x, f.y - 118);
+        ctx.restore();
+      }
+    }
+
     ctx.restore();
   }
 
@@ -355,6 +395,8 @@ export class KombatRenderer {
       this._drawVossArticulated(ctx, f, isGhost);
     } else if (f.id === 'shanet') {
       this._drawShanetArticulated(ctx, f, isGhost);
+    } else if (f.id === 'harpeeer') {
+      this._drawHarpeeerArticulated(ctx, f, isGhost);
     } else {
       this._drawKenArticulated(ctx, f, isGhost);
     }
@@ -371,6 +413,568 @@ export class KombatRenderer {
       ctx.fill();
     }
 
+    ctx.restore();
+  }
+
+  // --- BACKGROUND STREAMER DESK (Harpeeer's Glamorous Wife Streaming with '$' Alerts!) ---
+  _drawStreamerDesk(ctx, engine) {
+    const t = engine.elapsed;
+    const hype = engine.streamHypeTimer > 0;
+    const cx = 640;
+    const deskY = 548;
+
+    ctx.save();
+
+    // Soft warm-emerald monitor ambient glow against the back sanctum arch
+    const glow = ctx.createRadialGradient(cx, deskY - 68, 12, cx, deskY - 65, hype ? 185 : 140);
+    glow.addColorStop(0, hype ? 'rgba(69, 212, 123, 0.34)' : 'rgba(232, 146, 98, 0.22)');
+    glow.addColorStop(0.55, hype ? 'rgba(230, 186, 99, 0.14)' : 'rgba(184, 52, 68, 0.1)');
+    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(cx, deskY - 68, hype ? 185 : 140, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sleek Gaming Chair Backrest (behind her)
+    ctx.fillStyle = '#241a1d';
+    ctx.strokeStyle = '#b8252a';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(cx - 28, deskY - 122, 56, 78, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    // Stylish Glamorous Streamer Wife (sitting at desk, waving/cheering on donations!)
+    const sway = Math.sin(t * (hype ? 7 : 2.6)) * (hype ? 3.5 : 1.5);
+    ctx.save();
+    ctx.translate(cx, deskY - 68);
+
+    // Long flowing dark glamorous hair (back layer)
+    ctx.fillStyle = '#1b1214';
+    ctx.beginPath();
+    ctx.ellipse(sway * 0.5, -26, 22, 30, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Chic crimson top / shoulders
+    ctx.fillStyle = '#b82538';
+    ctx.strokeStyle = '#1a0a0d';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-24, 18);
+    ctx.quadraticCurveTo(-22, -8, -10, -14);
+    ctx.lineTo(10, -14);
+    ctx.quadraticCurveTo(22, -8, 24, 18);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Neck & Glam Face
+    ctx.fillStyle = '#e8bca0';
+    ctx.fillRect(-5, -24, 10, 14);
+    ctx.beginPath();
+    ctx.arc(sway * 0.4, -36, 13.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Hair bangs & side waves
+    ctx.fillStyle = '#1b1214';
+    ctx.beginPath();
+    ctx.arc(sway * 0.4, -40, 14, Math.PI * 0.9, Math.PI * 2.1);
+    ctx.fill();
+
+    // Cute Gaming Headset with Glowing Accent
+    ctx.strokeStyle = '#e6ba63';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(sway * 0.4, -38, 15.5, Math.PI * 1.05, Math.PI * 1.95);
+    ctx.stroke();
+    ctx.fillStyle = '#c9332b';
+    ctx.beginPath();
+    ctx.ellipse(sway * 0.4 - 14, -36, 4.5, 7, 0, 0, Math.PI * 2);
+    ctx.ellipse(sway * 0.4 + 14, -36, 4.5, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Eyes & Smile
+    ctx.fillStyle = '#1b1210';
+    ctx.beginPath();
+    ctx.arc(sway * 0.4 - 4.5, -36, 1.8, 0, Math.PI * 2);
+    ctx.arc(sway * 0.4 + 4.5, -36, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#a82b3a';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(sway * 0.4, -31, 4.5, 0.15, Math.PI - 0.15);
+    ctx.stroke();
+
+    // Raised cheering hand when Harpeeer rains cash!
+    if (hype) {
+      ctx.strokeStyle = '#e8bca0';
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(18, 4);
+      ctx.lineTo(30, -24 + Math.sin(t * 16) * 6);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Illuminated Ring Light beside desk
+    ctx.strokeStyle = '#fff5df';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.arc(cx + 88, deskY - 92, 16, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = '#4c4643';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(cx + 88, deskY - 76);
+    ctx.lineTo(cx + 88, deskY);
+    ctx.stroke();
+
+    // Streaming Desk Surface & Legs
+    ctx.fillStyle = '#241d1a';
+    ctx.strokeStyle = '#5c4632';
+    ctx.lineWidth = 2;
+    ctx.fillRect(cx - 108, deskY - 48, 216, 12);
+    ctx.strokeRect(cx - 108, deskY - 48, 216, 12);
+    ctx.fillStyle = '#1a1513';
+    ctx.fillRect(cx - 98, deskY - 36, 10, 40);
+    ctx.fillRect(cx + 88, deskY - 36, 10, 40);
+
+    // Dual Computer Monitors (angled left & right on desk, facing her with rear RGB glow + front stream badge)
+    const monBg = hype ? '#133d24' : '#18242e';
+    const monBorder = hype ? '#45d47b' : '#d6a452';
+    // Left Monitor
+    ctx.fillStyle = monBg;
+    ctx.strokeStyle = monBorder;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(cx - 94, deskY - 94, 56, 40, 4);
+    ctx.fill();
+    ctx.stroke();
+    // Right Monitor
+    ctx.beginPath();
+    ctx.roundRect(cx + 38, deskY - 94, 56, 40, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    // Screen graphics: Live Stream badge & $$$ donation ticker
+    ctx.fillStyle = '#e03c31';
+    ctx.fillRect(cx - 88, deskY - 88, 18, 8);
+    ctx.fillStyle = '#fff';
+    ctx.font = '800 7px "Barlow Condensed", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('LIVE', cx - 79, deskY - 82);
+
+    ctx.fillStyle = '#45d47b';
+    ctx.font = '900 15px "Barlow Condensed", sans-serif';
+    ctx.fillText(hype ? '$$$ HYPE!' : '$ STREAM $', cx - 66, deskY - 64);
+    ctx.fillText(hype ? '+$999' : 'CHAT $$$', cx + 66, deskY - 68);
+
+    // Floating Green '$' Money Signs Rising Above the Stream!
+    for (const m of engine.streamMoneySigns) {
+      const alpha = Math.min(1, (m.life / m.maxLife) * 1.4);
+      ctx.save();
+      ctx.globalAlpha = alpha * 0.9;
+      ctx.font = `900 ${Math.round(m.size)}px "Barlow Condensed", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#091f10';
+      ctx.strokeText('$', m.x, m.y);
+      ctx.fillStyle = '#45d47b';
+      ctx.fillText('$', m.x, m.y);
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  _drawCashBills(ctx, engine) {
+    for (const b of engine.cashBills) {
+      const alpha = Math.min(1, (b.life / b.maxLife) * 1.5);
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      ctx.rotate(b.rot);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = '#45d47b';
+      ctx.strokeStyle = '#113d20';
+      ctx.lineWidth = 1.6;
+      ctx.fillRect(-12, -6, 24, 12);
+      ctx.strokeRect(-12, -6, 24, 12);
+      ctx.fillStyle = '#0e361c';
+      ctx.font = '900 10px "Barlow Condensed", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('$', 0, 0.5);
+      ctx.restore();
+    }
+  }
+
+  // --- HARPEEER: THE STREAM LYCAN (Towering Wolf Form vs. Very Short Crouched Nerdy Weak Form!) ---
+  _drawHarpeeerArticulated(ctx, f, isGhost) {
+    const isNerdy = f.isWeakNerdy || f.state === 'raincash';
+    if (isNerdy) {
+      this._drawHarpeeerNerdyForm(ctx, f, isGhost);
+    } else {
+      this._drawHarpeeerWolfForm(ctx, f, isGhost);
+    }
+  }
+
+  _drawHarpeeerNerdyForm(ctx, f, isGhost) {
+    const t = f.animTime;
+    const isAttack = f.state === 'attack' && f.currentMove;
+    const isRaining = f.state === 'raincash';
+    const bob = Math.sin(t * 7) * 2.5;
+
+    // Very short, deeply crouched/low-hunched nerdy silhouette (~92px tall!)
+    const hipY = -36 + bob;
+    const skin = isGhost ? '#45d47b' : '#e6bda0';
+    const vest = isGhost ? '#2ec986' : '#314257';
+    const shirt = '#dfe5ec';
+
+    // 1. Kneeling / Deeply Crouched Skinny Legs
+    this._drawLimb(ctx, -10, hipY, -24, -14, -30, -4, '#2d333b', '#1c1c1e', 11, 9);
+    this._drawLimb(ctx, 8, hipY, 22, -16, 14, -4, '#363d47', '#242428', 11, 9);
+
+    // 2. Tiny Hunched Torso (collared shirt + nerdy sweater vest)
+    ctx.save();
+    ctx.translate(0, hipY);
+    ctx.rotate(isRaining ? -0.1 : 0.34);
+
+    ctx.fillStyle = vest;
+    ctx.strokeStyle = '#11151b';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-14, 4);
+    ctx.lineTo(-16, -34);
+    ctx.lineTo(18, -34);
+    ctx.lineTo(14, 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // White Collar V
+    ctx.fillStyle = shirt;
+    ctx.beginPath();
+    ctx.moveTo(-5, -34);
+    ctx.lineTo(9, -34);
+    ctx.lineTo(4, -18);
+    ctx.closePath();
+    ctx.fill();
+
+    // Nerdy Head (oversized relative to his tiny crouched body!)
+    ctx.fillStyle = skin;
+    ctx.strokeStyle = '#24160e';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(8, -48, 15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Messy Nerdy Hair
+    ctx.fillStyle = '#3b281c';
+    ctx.beginPath();
+    ctx.arc(5, -52, 14.5, Math.PI * 0.9, Math.PI * 2.02);
+    ctx.fill();
+
+    // Big Thick Round Nerdy Glasses!
+    if (!isGhost) {
+      ctx.fillStyle = 'rgba(215, 240, 255, 0.35)';
+      ctx.strokeStyle = '#141214';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(16, -49, 7.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#18120e';
+      ctx.beginPath();
+      ctx.arc(18, -49, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // 3. Arms — Either flinging cash out of his leather wallet OR tiny weak slaps!
+    if (isRaining) {
+      const flick = Math.sin(t * 24) * 10;
+      this._drawArm(ctx, 8, hipY - 26, 26, hipY - 46 + flick, shirt, skin);
+      // Open Fat Leather Wallet spilling green bills!
+      ctx.save();
+      ctx.translate(28, hipY - 48 + flick * 0.5);
+      ctx.rotate(-0.35);
+      ctx.fillStyle = '#5c361c';
+      ctx.strokeStyle = '#1a0e07';
+      ctx.lineWidth = 2;
+      ctx.fillRect(-10, -8, 22, 16);
+      ctx.strokeRect(-10, -8, 22, 16);
+      ctx.fillStyle = '#45d47b';
+      ctx.fillRect(-6, -13, 14, 8);
+      ctx.restore();
+    } else if (isAttack) {
+      const flap = Math.sin(f.moveElapsed * 28) * 12;
+      this._drawArm(ctx, 10, hipY - 24, 42, hipY - 20 + flap, shirt, skin);
+    } else {
+      // Hunched low arms near ground
+      this._drawArm(ctx, 10, hipY - 24, 24, -10, shirt, skin);
+    }
+  }
+
+  _drawHarpeeerWolfForm(ctx, f, isGhost) {
+    const t = f.animTime;
+    const isAttack = f.state === 'attack' && f.currentMove;
+    const moveKey = f.currentMoveKey;
+    const moveP = isAttack
+      ? Math.min(1, f.moveElapsed / (f.currentMove.startup + f.currentMove.active + f.currentMove.recovery))
+      : 0;
+    const inActive =
+      isAttack && f.moveElapsed >= f.currentMove.startup && f.moveElapsed <= f.currentMove.startup + f.currentMove.active;
+
+    let bob = Math.sin(t * 6) * 4;
+    let torsoTilt = 0.24; // Ferocious forward predator hunch
+    let torsoY = -108 + bob;
+    let frontHand = { x: 46, y: torsoY + 18 };
+    let backHand = { x: 12, y: torsoY + 26 };
+    let frontFoot = { x: 24, y: -4 };
+    let backFoot = { x: -26, y: -4 };
+    let kneeFront = { x: 30, y: -48 };
+    let kneeBack = { x: -12, y: -46 };
+
+    if (f.state === 'walk') {
+      const stride = Math.sin(t * 12);
+      bob = Math.abs(Math.cos(t * 12)) * -8;
+      torsoY = -108 + bob;
+      torsoTilt = 0.34;
+      frontFoot = { x: 20 + stride * 30, y: -4 - Math.max(0, stride) * 14 };
+      backFoot = { x: -22 - stride * 30, y: -4 - Math.max(0, -stride) * 14 };
+      frontHand = { x: 50 - stride * 12, y: torsoY + 18 };
+    } else if (f.state === 'crouch' || f.state === 'blockstun') {
+      torsoY = -78;
+      torsoTilt = 0.12;
+      frontHand = { x: 36, y: torsoY - 8 };
+      backHand = { x: 22, y: torsoY + 4 };
+    } else if (f.state === 'hitstun') {
+      torsoTilt = -0.28;
+      torsoY = -102;
+    } else if (f.state === 'victory') {
+      // Head thrown back in victorious Lycan howl!
+      torsoTilt = -0.18;
+      torsoY = -116;
+      frontHand = { x: 38, y: torsoY - 46 };
+      backHand = { x: -28, y: torsoY - 42 };
+    } else if (isAttack) {
+      if (moveKey === 'light') {
+        const ext = inActive ? 1 : Math.sin(moveP * Math.PI);
+        torsoTilt = 0.36;
+        frontHand = { x: 36 + ext * 76, y: torsoY + 2 - ext * 10 };
+        backHand = { x: -12, y: torsoY + 22 };
+      } else if (moveKey === 'heavy') {
+        // Savage Fang Lunge!
+        const ext = inActive ? 1 : Math.sin(moveP * Math.PI);
+        torsoTilt = 0.48;
+        frontHand = { x: 40 + ext * 98, y: torsoY + 4 };
+        backHand = { x: 22 + ext * 76, y: torsoY + 18 };
+      } else if (moveKey === 'special1') {
+        // Lunar Howl Uppercut!
+        torsoTilt = -0.15;
+        torsoY = -122;
+        frontHand = { x: 46, y: torsoY - 62 };
+        backHand = { x: -14, y: torsoY + 14 };
+      } else if (moveKey === 'special2') {
+        // Alpha Wolf Pounce (full horizontal predatory leap!)
+        torsoTilt = 0.85;
+        torsoY = -92;
+        frontHand = { x: 96, y: -74 };
+        backHand = { x: 78, y: -56 };
+        frontFoot = { x: -58, y: -58 };
+        backFoot = { x: -72, y: -38 };
+        kneeFront = { x: -24, y: -64 };
+        kneeBack = { x: -34, y: -48 };
+      }
+    }
+
+    const hipX = 0;
+    const hipY = torsoY + 46;
+    const furMain = isGhost ? '#ffb838' : '#2f2d34';
+    const furLight = isGhost ? '#ffe08a' : '#4f4c57';
+    const furDark = isGhost ? '#c9781c' : '#1a191e';
+
+    // 1. Bushy Wolf Tail swaying behind
+    const tailWag = Math.sin(t * 10) * 14;
+    ctx.save();
+    ctx.strokeStyle = furDark;
+    ctx.lineWidth = 14;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(hipX - 16, hipY - 4);
+    ctx.quadraticCurveTo(hipX - 48, hipY - 10 + tailWag, hipX - 66, hipY - 34 + tailWag);
+    ctx.stroke();
+    ctx.strokeStyle = furLight;
+    ctx.lineWidth = 7;
+    ctx.stroke();
+    ctx.restore();
+
+    // 2. Back Wolf Leg (digitigrade predatory stance)
+    this._drawLimb(ctx, hipX - 10, hipY, kneeBack.x, kneeBack.y, backFoot.x, backFoot.y, furDark, '#141317', 19, 14);
+
+    // 3. Back Wolf Arm & Claws
+    this._drawWolfArm(ctx, hipX - 12, torsoY + 4, backHand.x, backHand.y, furDark, isGhost);
+
+    // 4. Front Wolf Leg
+    this._drawLimb(ctx, hipX + 10, hipY, kneeFront.x, kneeFront.y, frontFoot.x, frontFoot.y, furMain, '#1e1c22', 20, 14);
+
+    // 5. Hulking Wolf Torso with Jagged Mane & Shredded Nerdy Collar
+    ctx.save();
+    ctx.translate(hipX, hipY);
+    ctx.rotate(torsoTilt);
+
+    // Broad Muscular Wolf Chest
+    ctx.fillStyle = furMain;
+    ctx.strokeStyle = '#0c0b0e';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(-20, 6);
+    ctx.lineTo(-32, -58);
+    ctx.lineTo(32, -58);
+    ctx.lineTo(20, 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Jagged Fur Mane & Shredded Nerdy Sweater Vest Scraps!
+    ctx.fillStyle = furLight;
+    ctx.beginPath();
+    ctx.moveTo(-24, -56);
+    ctx.lineTo(-10, -28);
+    ctx.lineTo(2, -40);
+    ctx.lineTo(14, -24);
+    ctx.lineTo(26, -56);
+    ctx.closePath();
+    ctx.fill();
+
+    // Shredded blue-grey vest scraps at waist
+    ctx.fillStyle = '#314257';
+    ctx.fillRect(-20, -10, 40, 12);
+
+    // Fierce Wolf Head, Pointed Ears & Fanged Snout
+    ctx.fillStyle = furMain;
+    ctx.strokeStyle = '#0c0b0e';
+    ctx.lineWidth = 2.4;
+    // Pointed Wolf Ears
+    ctx.beginPath();
+    ctx.moveTo(-10, -82);
+    ctx.lineTo(-20, -110);
+    ctx.lineTo(4, -92);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(4, -84);
+    ctx.lineTo(14, -112);
+    ctx.lineTo(22, -88);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Wolf Skull & Snout
+    ctx.beginPath();
+    ctx.arc(4, -76, 18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(14, -84);
+    ctx.lineTo(38, -76);
+    ctx.lineTo(34, -64);
+    ctx.lineTo(12, -64);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    if (!isGhost) {
+      // Glowing Amber Predator Eye
+      ctx.fillStyle = '#ffb838';
+      ctx.beginPath();
+      ctx.moveTo(10, -82);
+      ctx.lineTo(21, -79);
+      ctx.lineTo(14, -74);
+      ctx.closePath();
+      ctx.fill();
+
+      // Crooked Nerdy Glasses Still Perched on Wolf Snout!
+      ctx.strokeStyle = '#141214';
+      ctx.lineWidth = 2.4;
+      ctx.fillStyle = 'rgba(215, 240, 255, 0.22)';
+      ctx.beginPath();
+      ctx.arc(17, -77, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Snout Nose & White Fangs
+      ctx.fillStyle = '#111014';
+      ctx.beginPath();
+      ctx.arc(36, -75, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f5eee0';
+      ctx.beginPath();
+      ctx.moveTo(22, -66);
+      ctx.lineTo(25, -59);
+      ctx.lineTo(28, -66);
+      ctx.moveTo(30, -66);
+      ctx.lineTo(33, -60);
+      ctx.lineTo(35, -66);
+      ctx.fill();
+    }
+
+    ctx.restore();
+
+    // 6. Front Wolf Arm & Glowing Razor Claws
+    const fShX = hipX + Math.sin(torsoTilt) * 44 + 16;
+    const fShY = hipY - Math.cos(torsoTilt) * 44;
+    this._drawWolfArm(ctx, fShX, fShY, frontHand.x, frontHand.y, furMain, isGhost);
+
+    // 7. Ferocious Claw Slash Arcs during active frames!
+    if (!isGhost && inActive) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 184, 56, 0.85)';
+      ctx.lineWidth = moveKey === 'special1' || moveKey === 'special2' ? 7 : 5;
+      ctx.lineCap = 'round';
+      for (let c = -1; c <= 1; c++) {
+        ctx.beginPath();
+        ctx.arc(frontHand.x - 16, frontHand.y + c * 11, 46, -0.85, 0.85);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  _drawWolfArm(ctx, sx, sy, hx, hy, furColor, isGhost) {
+    ctx.save();
+    ctx.strokeStyle = '#0c0b0e';
+    ctx.lineWidth = 20;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(hx, hy);
+    ctx.stroke();
+
+    ctx.strokeStyle = furColor;
+    ctx.lineWidth = 15;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(hx, hy);
+    ctx.stroke();
+
+    // Razor Claws!
+    if (!isGhost) {
+      ctx.strokeStyle = '#f5ead6';
+      ctx.lineWidth = 3;
+      for (let i = -1; i <= 1; i++) {
+        ctx.beginPath();
+        ctx.moveTo(hx + 6, hy + i * 6);
+        ctx.lineTo(hx + 20, hy + i * 8 - 2);
+        ctx.stroke();
+      }
+    }
     ctx.restore();
   }
 
@@ -1635,6 +2239,11 @@ export class KombatRenderer {
       else if (f.isTooCold) mColor = Math.floor(time * 7) % 2 === 0 ? '#74d0ff' : '#3a88c8';
       else if (f.isChilly) mColor = '#66b8e6';
       else mColor = '#f27824';
+    } else if (f.def.meterType === 'lycan') {
+      if (f.state === 'raincash') mColor = '#45d47b';
+      else if (f.isWeakNerdy) mColor = Math.floor(time * 8) % 2 === 0 ? '#45d47b' : '#e03c31';
+      else if (f.meter < 28) mColor = '#e0632c';
+      else mColor = '#ffb838';
     } else if (f.meter >= 50) {
       mColor = '#55dcff';
     }
@@ -1682,6 +2291,17 @@ export class KombatRenderer {
       } else {
         label = `WARMTH ${Math.round(f.meter)}% · ${shoeTag}`;
         labelColor = '#f2c894';
+      }
+    } else if (f.def.meterType === 'lycan') {
+      if (f.state === 'raincash') {
+        label = `💸 RAINING CASH ON STREAM — TRANSFORMING!`;
+        labelColor = '#45d47b';
+      } else if (f.isWeakNerdy) {
+        label = `💸 WEAK FORM — PRESS [R] TO RAIN CASH!`;
+        labelColor = '#45d47b';
+      } else {
+        label = `🐺 WOLF FORM (${Math.round(f.meter)}%)`;
+        labelColor = f.meter < 28 ? '#ff8b42' : '#ffd078';
       }
     } else if (f.meter >= 50) {
       label = `MOMENTUM ${Math.round(f.meter)}% — EX SPECIAL READY`;
