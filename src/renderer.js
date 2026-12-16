@@ -1,4 +1,4 @@
-import { STAGE_W, STAGE_H, FLOOR_Y, HEATER_LEFT_X, HEATER_RIGHT_X, FORGE_LEFT_X, FORGE_RIGHT_X } from './engine.js';
+import { STAGE_W, STAGE_H, FLOOR_Y, HEATER_LEFT_X, HEATER_RIGHT_X, FORGE_LEFT_X, FORGE_RIGHT_X, FORGE_RANGE } from './engine.js';
 
 export class KombatRenderer {
   constructor(canvas) {
@@ -378,14 +378,14 @@ export class KombatRenderer {
       }
     }
 
-    // The Giv An Honing / Dulled Blade Status above head
+    // The Giv An Forging / Dulled Blade Status above head
     if (f.id === 'givan' && f.state !== 'ko') {
       if (f.isHoning && f.meter < 97) {
         ctx.save();
         ctx.fillStyle = '#ffd275';
         ctx.font = '800 16px "Barlow Condensed", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(`⚔ HONING BLADE ${Math.round(f.meter)}%`, f.x, f.y - f.def.height - 22);
+        ctx.fillText(`⚒ REFORGING BLADE ${Math.round(f.meter)}%`, f.x, f.y - f.def.height - 22);
         ctx.restore();
       } else if (f.isBladeDulled && Math.floor(time * 5) % 2 === 0) {
         ctx.save();
@@ -442,7 +442,7 @@ export class KombatRenderer {
     ctx.restore();
   }
 
-  // --- ARENA WHETSTONE FORGES (For The Giv An's Blade-Honing Mechanic) ---
+  // --- ARENA BLACKSMITH FORGES (Female Blacksmith NPC hammering & tempering The Giv An's Iron Blade) ---
   _drawForgeAnvils(ctx, engine) {
     const time = engine.elapsed;
     const anyDulled = engine.fighters.some((f) => f.id === 'givan' && f.isBladeDulled);
@@ -450,68 +450,286 @@ export class KombatRenderer {
 
     for (const fx of forges) {
       const y = FLOOR_Y;
+      const dir = fx < 640 ? 1 : -1; // Face inward toward arena center
+      const isForgingHere = engine.fighters.some(
+        (f) => f.id === 'givan' && f.isHoning && Math.abs(f.x - fx) <= FORGE_RANGE
+      );
+      const isRapidForging = engine.fighters.some(
+        (f) => f.id === 'givan' && f.state === 'hone' && Math.abs(f.x - fx) <= FORGE_RANGE
+      );
       const pulse = 0.78 + Math.sin(time * 6.5) * 0.22;
 
       ctx.save();
-      // Subtle ember glow around Whetstone Forge
-      const glow = ctx.createRadialGradient(fx, y - 34, 6, fx, y - 34, anyDulled ? 115 : 84);
-      glow.addColorStop(0, `rgba(255, 166, 62, ${0.34 * pulse})`);
+
+      // 1. Warm Forge Hearth Glow behind the Blacksmith & Anvil
+      const glowRadius = isForgingHere ? 148 : anyDulled ? 124 : 94;
+      const glow = ctx.createRadialGradient(fx, y - 54, 10, fx, y - 54, glowRadius);
+      glow.addColorStop(0, `rgba(255, 148, 46, ${(isForgingHere ? 0.45 : 0.28) * pulse})`);
+      glow.addColorStop(0.55, `rgba(210, 74, 24, ${(isForgingHere ? 0.18 : 0.1) * pulse})`);
       glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
       ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.arc(fx, y - 34, anyDulled ? 115 : 84, 0, Math.PI * 2);
+      ctx.arc(fx, y - 54, glowRadius, 0, Math.PI * 2);
       ctx.fill();
 
-      // Sturdy Wooden & Iron Grindstone Stand
-      ctx.fillStyle = '#382519';
-      ctx.strokeStyle = '#120b08';
-      ctx.lineWidth = 2.2;
+      // 2. Female Blacksmith NPC (standing behind/beside the anvil, facing inward)
+      ctx.save();
+      ctx.translate(fx - dir * 18, y - 4);
+      ctx.scale(dir, 1);
+
+      const breathe = Math.sin(time * 3.4) * 1.4;
+      const strikeFreq = isRapidForging ? 24 : 15;
+      // Smooth hammer swing wave: -1 = raised back high, +1 = slamming down on anvil
+      const swingWave = isForgingHere ? Math.sin(time * strikeFreq) : Math.sin(time * 2.2) * 0.18 - 0.55;
+      const bodyLean = isForgingHere ? Math.max(0, swingWave) * 0.12 : 0.03;
+
+      // Grounded shadow beneath blacksmith
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
       ctx.beginPath();
-      ctx.moveTo(fx - 26, y);
-      ctx.lineTo(fx - 16, y - 42);
-      ctx.lineTo(fx + 16, y - 42);
-      ctx.lineTo(fx + 26, y);
+      ctx.ellipse(0, 2, 22, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Sturdy dark work trousers & boots
+      ctx.fillStyle = '#1e1b1c';
+      ctx.strokeStyle = '#0c0a0a';
+      ctx.lineWidth = 2;
+      ctx.fillRect(-12, -46, 10, 40);
+      ctx.strokeRect(-12, -46, 10, 40);
+      ctx.fillRect(2, -46, 10, 40);
+      ctx.strokeRect(2, -46, 10, 40);
+      ctx.fillStyle = '#2d1c13';
+      ctx.fillRect(-13, -10, 12, 10);
+      ctx.fillRect(2, -10, 13, 10);
+
+      // Torso & Head Group (leans into hammer strikes!)
+      ctx.save();
+      ctx.translate(0, -48 + breathe);
+      ctx.rotate(bodyLean);
+
+      // Back arm holding forge tongs steady toward the anvil
+      ctx.strokeStyle = '#c88c66';
+      ctx.lineWidth = 6.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(6, -34);
+      ctx.lineTo(22, -14);
+      ctx.stroke();
+      // Iron forge tongs
+      ctx.strokeStyle = '#4e545c';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(20, -14);
+      ctx.lineTo(35, -4);
+      ctx.stroke();
+
+      // Charcoal rolled-sleeve work tunic
+      ctx.fillStyle = '#2c292b';
+      ctx.strokeStyle = '#100d0d';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-15, 6);
+      ctx.lineTo(-17, -42);
+      ctx.lineTo(17, -42);
+      ctx.lineTo(15, 6);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
-      // Spinning Whetstone Grinding Wheel
-      ctx.save();
-      ctx.translate(fx, y - 48);
-      ctx.rotate(time * (anyDulled ? 5.5 : 2.2));
-      ctx.fillStyle = '#787570';
-      ctx.strokeStyle = '#252321';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.arc(0, 0, 21, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.strokeStyle = '#a6a097';
+      // Heavy Dark-Brown Leather Blacksmith Apron with Bronze Straps & Buckle
+      ctx.fillStyle = '#5a321c';
+      ctx.strokeStyle = '#1c0f08';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(-14, 0);
-      ctx.lineTo(14, 0);
-      ctx.moveTo(0, -14);
-      ctx.lineTo(0, 14);
-      ctx.stroke();
-      ctx.fillStyle = '#d6a452';
-      ctx.beginPath();
-      ctx.arc(0, 0, 5, 0, Math.PI * 2);
+      ctx.moveTo(-13, -34);
+      ctx.lineTo(13, -34);
+      ctx.lineTo(15, 18);
+      ctx.lineTo(-15, 18);
+      ctx.closePath();
       ctx.fill();
+      ctx.stroke();
+      // Apron leather shoulder straps & bronze waist belt
+      ctx.strokeStyle = '#3d2011';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-9, -41);
+      ctx.lineTo(-9, -32);
+      ctx.moveTo(9, -41);
+      ctx.lineTo(9, -32);
+      ctx.stroke();
+      ctx.fillStyle = '#29150b';
+      ctx.fillRect(-14, -6, 28, 5);
+      ctx.fillStyle = '#d6a452';
+      ctx.fillRect(-3, -6, 7, 5);
+
+      // Practical High Ponytail (back hair)
+      ctx.fillStyle = '#241511';
+      ctx.strokeStyle = '#0e0807';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(-15, -60, 7, 13, 0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Neck & Focused Face
+      ctx.fillStyle = '#c88c66';
+      ctx.fillRect(-4, -50, 9, 10);
+      ctx.beginPath();
+      ctx.arc(1, -59, 11.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#2b160d';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+
+      // Dark hair crown + Crimson-Bronze Headband + Brass Smithing Goggles on forehead
+      ctx.fillStyle = '#241511';
+      ctx.beginPath();
+      ctx.arc(0, -62, 12, Math.PI * 0.92, Math.PI * 2.02);
+      ctx.fill();
+      ctx.strokeStyle = '#b83226';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(-11, -63);
+      ctx.lineTo(11, -65);
+      ctx.stroke();
+      // Brass protective forge goggles pushed up on brow
+      ctx.fillStyle = '#d6a452';
+      ctx.strokeStyle = '#241910';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(2, -67, 4, 0, Math.PI * 2);
+      ctx.arc(9, -66, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#5a707a';
+      ctx.beginPath();
+      ctx.arc(2, -67, 2.1, 0, Math.PI * 2);
+      ctx.arc(9, -66, 1.9, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Focused Eye & Determined Expression
+      ctx.fillStyle = '#18100c';
+      ctx.beginPath();
+      ctx.arc(6.5, -59, 1.7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#6e3722';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(4, -53.5);
+      ctx.lineTo(9, -54);
+      ctx.stroke();
+
+      // Front Hammer Arm & Forged Iron Blacksmith Hammer!
+      // Pivot at front shoulder (-2, -35)
+      ctx.save();
+      ctx.translate(-2, -35);
+      // Angle sweeps from raised high overhead (-1.85 rad) down onto the anvil (+0.38 rad)
+      const armAngle = isForgingHere ? -0.68 + swingWave * 1.05 : -0.95 + Math.sin(time * 2.4) * 0.1;
+      ctx.rotate(armAngle);
+
+      // Upper arm & rolled tunic sleeve
+      ctx.strokeStyle = '#383436';
+      ctx.lineWidth = 8.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(12, 2);
+      ctx.stroke();
+      // Forearm + work glove
+      ctx.strokeStyle = '#c88c66';
+      ctx.lineWidth = 6.5;
+      ctx.beginPath();
+      ctx.moveTo(11, 2);
+      ctx.lineTo(25, 0);
+      ctx.stroke();
+      ctx.fillStyle = '#2d1c13';
+      ctx.beginPath();
+      ctx.arc(25, 0, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Heavy Wooden Hammer Handle & Iron Hammerhead
+      ctx.strokeStyle = '#6e4526';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(22, 6);
+      ctx.lineTo(31, -24);
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(31, -24);
+      ctx.rotate(0.28);
+      ctx.fillStyle = '#484f57';
+      ctx.strokeStyle = '#101214';
+      ctx.lineWidth = 1.8;
+      ctx.fillRect(-10, -6, 20, 12);
+      ctx.strokeRect(-10, -6, 20, 12);
+      // Steel striking face highlight
+      ctx.fillStyle = '#9aa6b2';
+      ctx.fillRect(6, -5, 3, 10);
       ctx.restore();
 
-      // Small Iron Anvil & Quench Trough beside wheel
-      ctx.fillStyle = '#33363b';
-      ctx.strokeStyle = '#111214';
-      ctx.lineWidth = 2;
-      ctx.fillRect(fx - 28, y - 22, 56, 10);
-      ctx.strokeRect(fx - 28, y - 22, 56, 10);
+      ctx.restore(); // end hammer arm
+      ctx.restore(); // end torso/head
+      ctx.restore(); // end blacksmith NPC
 
-      // Compact FORGE label (pulses bright gold when The Giv An's blade is dulled!)
+      // 3. Heavy Timber Stump & Horned Iron Blacksmith Anvil in front of her
+      const ax = fx + dir * 12;
+      ctx.save();
+      ctx.translate(ax, y);
+      ctx.scale(dir, 1);
+
+      // Heavy Oak Anvil Stump with iron band
+      ctx.fillStyle = '#3e2718';
+      ctx.strokeStyle = '#140c07';
+      ctx.lineWidth = 2.2;
+      ctx.fillRect(-19, -30, 38, 30);
+      ctx.strokeRect(-19, -30, 38, 30);
+      ctx.fillStyle = '#2c2f33';
+      ctx.fillRect(-20, -22, 40, 5);
+
+      // Classic Horned Forged Iron Anvil
+      ctx.fillStyle = '#3c4047';
+      ctx.strokeStyle = '#101214';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-22, -28);
+      ctx.lineTo(20, -28);
+      ctx.lineTo(14, -36);
+      ctx.lineTo(28, -42); // Tapered front horn pointing into arena
+      ctx.lineTo(16, -45);
+      ctx.lineTo(-24, -45); // Flat top striking face
+      ctx.lineTo(-24, -38);
+      ctx.lineTo(-14, -36);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Top face steel sheen (glows molten amber while actively forging The Giv An's blade!)
+      ctx.fillStyle = isForgingHere ? '#ffb248' : '#7a838c';
+      ctx.fillRect(-22, -45, 38, 3.2);
+
+      // Bright impact spark flash on the anvil face on every hammer downswing!
+      if (isForgingHere && swingWave > 0.62) {
+        const flashR = 16 + (swingWave - 0.62) * 32;
+        const hitGlow = ctx.createRadialGradient(-2, -45, 2, -2, -45, flashR);
+        hitGlow.addColorStop(0, '#ffffff');
+        hitGlow.addColorStop(0.45, 'rgba(255, 198, 72, 0.85)');
+        hitGlow.addColorStop(1, 'rgba(255, 120, 24, 0)');
+        ctx.fillStyle = hitGlow;
+        ctx.beginPath();
+        ctx.arc(-2, -45, flashR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // 4. Compact BLACKSMITH FORGE label (pulses bright gold when The Giv An's blade is dulled!)
       ctx.font = '800 11px "Barlow Condensed", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillStyle = anyDulled && Math.floor(time * 5) % 2 === 0 ? '#ffd87a' : 'rgba(230, 186, 99, 0.72)';
-      ctx.fillText('FORGE', fx, y - 76);
+      ctx.fillStyle =
+        isForgingHere || (anyDulled && Math.floor(time * 5) % 2 === 0)
+          ? '#ffd87a'
+          : 'rgba(230, 186, 99, 0.75)';
+      ctx.fillText('BLACKSMITH FORGE', fx - dir * 4, y - 148);
+
       ctx.restore();
     }
   }
@@ -2707,10 +2925,10 @@ export class KombatRenderer {
       }
     } else if (f.def.meterType === 'blade') {
       if (f.isHoning && f.meter < 99) {
-        label = `⚔ HONING AT FORGE (${Math.round(f.meter)}%)`;
+        label = `⚒ REFORGING AT FORGE (${Math.round(f.meter)}%)`;
         labelColor = '#ffd275';
       } else if (f.isBladeDulled) {
-        label = `⚠ BLADE DULLED — VISIT ARENA FORGE [R]`;
+        label = `⚠ BLADE DULLED — VISIT BLACKSMITH FORGE [R]`;
         labelColor = '#ff7b47';
       } else {
         label = `⚔ BLADE EDGE ${Math.round(f.meter)}% — FLAME WAVE READY [T]`;

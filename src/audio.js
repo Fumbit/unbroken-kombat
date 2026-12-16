@@ -645,6 +645,26 @@ class ArcadeAudio {
     });
   }
 
+  playAnvilStrike() {
+    this.init();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    // Bright ringing blacksmith hammer-on-anvil metallic clang
+    [980, 1480, 2240].forEach((freq, idx) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = idx === 0 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.985, now + 0.22);
+      gain.gain.setValueAtTime(idx === 0 ? 0.22 : 0.12 / idx, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + (idx === 0 ? 0.24 : 0.18));
+      osc.connect(gain);
+      gain.connect(this.sfxGain);
+      osc.start(now);
+      osc.stop(now + 0.26);
+    });
+  }
+
   playKO() {
     this.init();
     if (!this.ctx) return;

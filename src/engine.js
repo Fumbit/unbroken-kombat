@@ -50,10 +50,11 @@ export class FighterInstance {
     this.wasWolf = true;
     this.cashRainsCompleted = 0;
 
-    // The Giv An Crutch-Blade & Arena Whetstone Forge state
+    // The Giv An Crutch-Blade & Arena Blacksmith Forge state
     this.isHoning = false;
     this.wasBladeDulled = false;
     this.flameWavesFired = 0;
+    this.hammerAudioTimer = 0;
 
     this.state = 'idle'; // idle, walk, crouch, jump, attack, hitstun, blockstun, knockdown, vault, recharge, recover, warmup, raincash, hone, ko, victory
     this.stateTimer = 0;
@@ -194,6 +195,7 @@ export class FighterInstance {
     this.wasWolf = true;
     this.isHoning = false;
     this.wasBladeDulled = false;
+    this.hammerAudioTimer = 0;
     this.state = 'idle';
     this.stateTimer = 0;
     this.currentMove = null;
@@ -603,31 +605,46 @@ export class KombatEngine {
       }
     }
 
-    // The Giv An Arena Forge passive/active blade honing & dulled-blade dragging smoke/sparks
+    // The Giv An Arena Blacksmith Forge blade repair & dulled-blade dragging smoke/sparks
     if (this.phase === 'active' && f.def.meterType === 'blade' && f.state !== 'ko') {
+      if (f.hammerAudioTimer > 0) f.hammerAudioTimer = Math.max(0, f.hammerAudioTimer - dt);
+
       if (f.isNearForge && f.grounded && f.meter < 100) {
         f.isHoning = true;
         const rate = f.state === 'hone' ? 90 : 36;
         const prev = f.meter;
         f.meter = Math.min(f.maxMeter, f.meter + rate * dt);
-        if (Math.random() < (f.state === 'hone' ? 0.65 : 0.3)) {
+
+        const nearestForgeX =
+          Math.abs(f.x - FORGE_LEFT_X) <= Math.abs(f.x - FORGE_RIGHT_X) ? FORGE_LEFT_X : FORGE_RIGHT_X;
+        const forgeDir = nearestForgeX < 640 ? 1 : -1;
+        const anvilX = nearestForgeX + forgeDir * 12;
+        const anvilY = FLOOR_Y - 40;
+
+        if (f.hammerAudioTimer <= 0 && this.mode === 'fight') {
+          audio.playAnvilStrike();
+          f.hammerAudioTimer = f.state === 'hone' ? 0.24 : 0.44;
+          this.spawnSparks(anvilX, anvilY, '#ffd275', f.state === 'hone' ? 9 : 5, 240);
+        }
+
+        if (Math.random() < (f.state === 'hone' ? 0.55 : 0.25)) {
           this.particles.push({
-            x: f.x + f.facing * 24 + (Math.random() - 0.5) * 28,
-            y: f.y - 34 - Math.random() * 24,
-            vx: (Math.random() - 0.5) * 140,
-            vy: -90 - Math.random() * 90,
+            x: anvilX + (Math.random() - 0.5) * 20,
+            y: anvilY - Math.random() * 14,
+            vx: (Math.random() - 0.5) * 160,
+            vy: -95 - Math.random() * 95,
             size: 2.8,
-            color: '#ffd275',
+            color: Math.random() < 0.5 ? '#ffd275' : '#ff8c2b',
             life: 0.3,
             maxLife: 0.3,
-            gravity: 320,
+            gravity: 340,
           });
         }
         if (prev < 98 && f.meter >= 98) {
           f.wasBladeDulled = false;
           audio.playWhetstoneSharpen();
-          this.spawnCallout(f.x, f.y - 190, 'BLADE TEMPERED!', '#ffd275');
-          this.spawnShockwave(f.x, f.y - 95, '#ff9c3b', 130, 5);
+          this.spawnCallout(f.x, f.y - 190, 'BLADE REFORGED!', '#ffd275');
+          this.spawnShockwave(anvilX, anvilY, '#ff9c3b', 135, 5);
         }
       } else {
         f.isHoning = false;
@@ -1297,11 +1314,12 @@ export class KombatEngine {
       f.stateTimer = 0.85;
       f.vx = 0;
       f.techCooldown = 0.9;
-      audio.playWhetstoneSharpen();
+      f.hammerAudioTimer = 0.22;
+      audio.playAnvilStrike();
       return true;
     }
     if (f.meter < 95 && f.flashTimer <= 0) {
-      this.spawnCallout(f.x, f.y - 190, 'GO TO ARENA FORGE TO HONE!', '#ff9c3b');
+      this.spawnCallout(f.x, f.y - 190, 'VISIT BLACKSMITH FORGE TO REPAIR!', '#ff9c3b');
       f.flashColor = '#ff9c3b';
       f.flashTimer = 0.22;
     }

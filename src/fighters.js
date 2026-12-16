@@ -725,9 +725,9 @@ export const FIGHTERS = {
     style: 'Slow Heavy Crutch-Sword Master',
     description:
       'A stoic Black warrior with a full afro who moves slow and fights exclusively with a heavy broadsword forged onto his crutch—no punches or kicks, only massive steel reach.',
-    signatureLabel: 'BLAZING FLAME WAVE & ARENA FORGE',
+    signatureLabel: 'BLAZING FLAME WAVE & BLACKSMITH FORGE',
     signatureDesc:
-      'Special 2 fires a devastating Flame Wave that overheats & dulls his sword (dragging low). Visit either Arena Whetstone Forge & press [R] to hone the blade back to full power!',
+      'Special 2 fires a devastating Flame Wave that overheats & dulls his sword (dragging low). Visit either Arena Blacksmith Forge & press [R] so the blacksmith hammers & tempers the blade back to full power!',
     quote: '"One blade. One strike. Forge it hot."',
     maxHp: 1140,
     walkSpeed: 215,

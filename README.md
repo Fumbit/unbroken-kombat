@@ -48,13 +48,13 @@ A 90s arcade-style 2D browser fighting game built with HTML5 Canvas, Vanilla CSS
 
 ### THE GIV AN — *The Iron Blade*
 - **Style:** Slow, heavy Black warrior with a full afro wielding a broadsword mounted directly to his crutch (no punches or kicks)
-- **Signature Mechanic:** **Blazing Flame Wave & Arena Whetstone Forge** — Special 2 fires a devastating **Blazing Flame Wave** across the arena that overheats and dulls his sword (visibly dragging low with reduced damage and locked specials). Walk over to either spinning **Arena Forge** and press **`R` / `Space`** to hone the blade back to full power!
+- **Signature Mechanic:** **Blazing Flame Wave & Arena Blacksmith Forge** — Special 2 fires a devastating **Blazing Flame Wave** across the arena that overheats and dulls his sword (visibly dragging low with reduced damage and locked specials). Walk over to either **Arena Blacksmith Forge** and press **`R` / `Space`** so the female blacksmith hammers and tempers the blade back to full power!
 - **Moveset:**
   - **Light (`F`):** Crutch-Blade Slash — long-reach horizontal steel slash
   - **Heavy (`G`):** Overhead Iron Cleave — massive downward broadsword chop
   - **Special 1 (`H`):** Crutch-Lance Thrust — piercing forward sword lunge
   - **Special 2 (`T`):** Blazing Flame Wave — huge fire wave projectile (overheats blade)
-  - **Tech (`R` / `Space`):** Hone Blade at either Arena Whetstone Forge
+  - **Tech (`R` / `Space`):** Reforge Blade at either Arena Blacksmith Forge
 
 ## Controls
 
