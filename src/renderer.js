@@ -1,4 +1,4 @@
-import { STAGE_W, STAGE_H, FLOOR_Y, HEATER_LEFT_X, HEATER_RIGHT_X } from './engine.js';
+import { STAGE_W, STAGE_H, FLOOR_Y, HEATER_LEFT_X, HEATER_RIGHT_X, FORGE_LEFT_X, FORGE_RIGHT_X } from './engine.js';
 
 export class KombatRenderer {
   constructor(canvas) {
@@ -28,6 +28,11 @@ export class KombatRenderer {
     // 1b. Corner Space Heaters (when ShaNet is fighting!)
     if (engine.hasSpaceHeaters) {
       this._drawSpaceHeaters(ctx, engine);
+    }
+
+    // 1c. Arena Whetstone Forges (when The Giv An is fighting!)
+    if (engine.hasForgeAnvils) {
+      this._drawForgeAnvils(ctx, engine);
     }
 
     // 2. Floor Shadows & Dropped Shoes on Arena Floor
@@ -373,6 +378,25 @@ export class KombatRenderer {
       }
     }
 
+    // The Giv An Honing / Dulled Blade Status above head
+    if (f.id === 'givan' && f.state !== 'ko') {
+      if (f.isHoning && f.meter < 97) {
+        ctx.save();
+        ctx.fillStyle = '#ffd275';
+        ctx.font = '800 16px "Barlow Condensed", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`⚔ HONING BLADE ${Math.round(f.meter)}%`, f.x, f.y - f.def.height - 22);
+        ctx.restore();
+      } else if (f.isBladeDulled && Math.floor(time * 5) % 2 === 0) {
+        ctx.save();
+        ctx.fillStyle = '#ff9c3b';
+        ctx.font = '800 16px "Barlow Condensed", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('⚠ BLADE DULLED — VISIT FORGE [R]', f.x, f.y - f.def.height - 22);
+        ctx.restore();
+      }
+    }
+
     ctx.restore();
   }
 
@@ -397,6 +421,8 @@ export class KombatRenderer {
       this._drawShanetArticulated(ctx, f, isGhost);
     } else if (f.id === 'harpeeer') {
       this._drawHarpeeerArticulated(ctx, f, isGhost);
+    } else if (f.id === 'givan') {
+      this._drawGivAnArticulated(ctx, f, isGhost);
     } else {
       this._drawKenArticulated(ctx, f, isGhost);
     }
@@ -414,6 +440,331 @@ export class KombatRenderer {
     }
 
     ctx.restore();
+  }
+
+  // --- ARENA WHETSTONE FORGES (For The Giv An's Blade-Honing Mechanic) ---
+  _drawForgeAnvils(ctx, engine) {
+    const time = engine.elapsed;
+    const anyDulled = engine.fighters.some((f) => f.id === 'givan' && f.isBladeDulled);
+    const forges = [FORGE_LEFT_X, FORGE_RIGHT_X];
+
+    for (const fx of forges) {
+      const y = FLOOR_Y;
+      const pulse = 0.78 + Math.sin(time * 6.5) * 0.22;
+
+      ctx.save();
+      // Subtle ember glow around Whetstone Forge
+      const glow = ctx.createRadialGradient(fx, y - 34, 6, fx, y - 34, anyDulled ? 115 : 84);
+      glow.addColorStop(0, `rgba(255, 166, 62, ${0.34 * pulse})`);
+      glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(fx, y - 34, anyDulled ? 115 : 84, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Sturdy Wooden & Iron Grindstone Stand
+      ctx.fillStyle = '#382519';
+      ctx.strokeStyle = '#120b08';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(fx - 26, y);
+      ctx.lineTo(fx - 16, y - 42);
+      ctx.lineTo(fx + 16, y - 42);
+      ctx.lineTo(fx + 26, y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Spinning Whetstone Grinding Wheel
+      ctx.save();
+      ctx.translate(fx, y - 48);
+      ctx.rotate(time * (anyDulled ? 5.5 : 2.2));
+      ctx.fillStyle = '#787570';
+      ctx.strokeStyle = '#252321';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 21, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = '#a6a097';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-14, 0);
+      ctx.lineTo(14, 0);
+      ctx.moveTo(0, -14);
+      ctx.lineTo(0, 14);
+      ctx.stroke();
+      ctx.fillStyle = '#d6a452';
+      ctx.beginPath();
+      ctx.arc(0, 0, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Small Iron Anvil & Quench Trough beside wheel
+      ctx.fillStyle = '#33363b';
+      ctx.strokeStyle = '#111214';
+      ctx.lineWidth = 2;
+      ctx.fillRect(fx - 28, y - 22, 56, 10);
+      ctx.strokeRect(fx - 28, y - 22, 56, 10);
+
+      // Compact FORGE label (pulses bright gold when The Giv An's blade is dulled!)
+      ctx.font = '800 11px "Barlow Condensed", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = anyDulled && Math.floor(time * 5) % 2 === 0 ? '#ffd87a' : 'rgba(230, 186, 99, 0.72)';
+      ctx.fillText('FORGE', fx, y - 76);
+      ctx.restore();
+    }
+  }
+
+  // --- THE GIV AN: THE IRON BLADE (Black Warrior with Full Afro & Crutch-Mounted Broadsword) ---
+  _drawGivAnArticulated(ctx, f, isGhost) {
+    const t = f.animTime;
+    const isAttack = f.state === 'attack' && f.currentMove;
+    const moveKey = f.currentMoveKey;
+    const moveP = isAttack
+      ? Math.min(1, f.moveElapsed / (f.currentMove.startup + f.currentMove.active + f.currentMove.recovery))
+      : 0;
+    const inActive =
+      isAttack && f.moveElapsed >= f.currentMove.startup && f.moveElapsed <= f.currentMove.startup + f.currentMove.active;
+    const dulled = f.isBladeDulled;
+
+    let bob = Math.sin(t * 3.8) * 2.5;
+    let torsoTilt = 0.05;
+    let torsoY = -114 + bob;
+    let frontHand = { x: 28, y: torsoY + 20 };
+    let backHand = { x: -16, y: torsoY + 26 };
+    let frontFoot = { x: 22, y: -4 };
+    let backFoot = { x: -24, y: -4 };
+    let kneeFront = { x: 24, y: -48 };
+    let kneeBack = { x: -18, y: -48 };
+
+    // Crutch-sword angle in radians (0 = pointing straight forward right, -PI/2 = up, +0.9 = dragging down on floor!)
+    let bladeAngle = dulled ? 0.92 : -0.35;
+
+    if (f.state === 'walk') {
+      const stride = Math.sin(t * 6.8); // Deliberate, heavy slow march!
+      bob = Math.abs(Math.cos(t * 6.8)) * -4;
+      torsoY = -114 + bob;
+      torsoTilt = 0.09;
+      frontFoot = { x: 18 + stride * 22, y: -4 - Math.max(0, stride) * 8 };
+      backFoot = { x: -18 - stride * 22, y: -4 - Math.max(0, -stride) * 8 };
+      frontHand = { x: 28 - stride * 6, y: torsoY + 22 };
+      bladeAngle = dulled ? 0.96 + Math.sin(t * 6.8) * 0.05 : -0.28 + Math.sin(t * 6.8) * 0.06;
+    } else if (f.state === 'crouch' || f.state === 'blockstun') {
+      torsoY = -84;
+      frontHand = { x: 34, y: torsoY - 4 };
+      bladeAngle = -1.25; // Vertical defensive broadsword guard!
+      kneeFront = { x: 28, y: -34 };
+      kneeBack = { x: -20, y: -34 };
+    } else if (f.state === 'hone') {
+      // Crouched by Arena Whetstone Forge sharpening & cooling his crutch-sword!
+      torsoY = -86;
+      torsoTilt = 0.26;
+      const rub = Math.sin(t * 22) * 8;
+      frontHand = { x: 32 + rub, y: torsoY + 34 };
+      backHand = { x: 18 + rub * 0.5, y: torsoY + 38 };
+      bladeAngle = 0.42;
+      kneeFront = { x: 26, y: -34 };
+      kneeBack = { x: -18, y: -34 };
+    } else if (f.state === 'hitstun') {
+      torsoTilt = -0.28;
+      torsoY = -108;
+      bladeAngle = 0.65;
+    } else if (f.state === 'victory') {
+      torsoY = -118 + Math.sin(t * 3.5) * 2;
+      frontHand = { x: 26, y: torsoY - 38 };
+      bladeAngle = -1.55; // Raises crutch-sword skyward in victory!
+    } else if (isAttack) {
+      if (moveKey === 'light') {
+        // Quick Crutch-Blade Horizontal Slash
+        const swing = inActive ? 1 : Math.sin(moveP * Math.PI);
+        torsoTilt = 0.14 * swing;
+        frontHand = { x: 34 + swing * 24, y: torsoY + 14 };
+        bladeAngle = dulled ? 0.55 - swing * 0.4 : -0.95 + swing * 1.15;
+      } else if (moveKey === 'heavy') {
+        // Massive Overhead Iron Cleave!
+        const down = f.moveElapsed >= f.currentMove.startup ? 1 : 0;
+        torsoTilt = down ? 0.34 : -0.22;
+        frontHand = down ? { x: 46, y: torsoY + 26 } : { x: 10, y: torsoY - 48 };
+        bladeAngle = down ? 0.25 : -1.85;
+      } else if (moveKey === 'special1') {
+        // Crutch-Lance Piercing Thrust!
+        const ext = inActive ? 1 : Math.sin(moveP * Math.PI);
+        torsoTilt = 0.28 * ext;
+        frontHand = { x: 36 + ext * 54, y: torsoY + 14 };
+        bladeAngle = 0.0; // Dead-level piercing lance thrust!
+      } else if (moveKey === 'special2') {
+        // ULTIMATE: Blazing Flame Wave!
+        const fired = f.moveElapsed >= f.currentMove.startup;
+        torsoTilt = fired ? 0.36 : -0.26;
+        frontHand = fired ? { x: 52, y: torsoY + 18 } : { x: 16, y: torsoY - 46 };
+        bladeAngle = fired ? 0.12 : -1.75;
+      }
+    }
+
+    const hipX = 0;
+    const hipY = torsoY + 48;
+    const skin = isGhost ? '#ffb838' : '#5a311c';
+    const coat = isGhost ? '#e87a24' : '#23201e';
+    const goldTrim = '#d6a452';
+    const pants = isGhost ? '#a66824' : '#1b1a1c';
+
+    // 1. Back Leg
+    this._drawLimb(ctx, hipX - 10, hipY, kneeBack.x, kneeBack.y, backFoot.x, backFoot.y, pants, '#241e1b', 19, 15);
+
+    // 2. Back Arm (rests steadily at hip/side — never punches!)
+    this._drawArm(ctx, hipX - 16, torsoY + 4, backHand.x, backHand.y, skin, '#2e2722');
+
+    // 3. Front Leg
+    this._drawLimb(ctx, hipX + 10, hipY, kneeFront.x, kneeFront.y, frontFoot.x, frontFoot.y, '#262426', '#2c2420', 20, 16);
+
+    // 4. Stoic Tall Torso in Dark Gold-Trimmed Sleeveless Coat
+    ctx.save();
+    ctx.translate(hipX, hipY);
+    ctx.rotate(torsoTilt);
+
+    ctx.fillStyle = coat;
+    ctx.strokeStyle = '#0d0b0a';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(-22, 8);
+    ctx.lineTo(-28, -58);
+    ctx.lineTo(28, -58);
+    ctx.lineTo(22, 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Gold Trim Lapels & Belt
+    ctx.strokeStyle = goldTrim;
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(-14, -56);
+    ctx.lineTo(4, -6);
+    ctx.lineTo(16, -56);
+    ctx.stroke();
+    ctx.fillStyle = '#141110';
+    ctx.fillRect(-23, -4, 46, 10);
+    ctx.fillStyle = goldTrim;
+    ctx.fillRect(-4, -3, 12, 8);
+
+    // Full Sculptural Natural Afro!
+    ctx.fillStyle = isGhost ? '#ffb838' : '#140f0e';
+    ctx.strokeStyle = '#070505';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(-2, -90, 26, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Head (Warm Rich Dark Skin)
+    ctx.fillStyle = skin;
+    ctx.strokeStyle = '#1b0d07';
+    ctx.lineWidth = 2.3;
+    ctx.beginPath();
+    ctx.arc(5, -76, 16.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Crisp Hairline & Focused Eye & Goatee
+    if (!isGhost) {
+      ctx.fillStyle = '#140f0e';
+      ctx.beginPath();
+      ctx.arc(5, -78, 16, Math.PI * 1.05, Math.PI * 1.9);
+      ctx.fill();
+      ctx.fillRect(10, -67, 10, 8); // Goatee
+
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(10, -79, 6, 3);
+      ctx.fillStyle = '#140e0b';
+      ctx.fillRect(13, -79, 3, 3);
+    }
+
+    ctx.restore();
+
+    // 5. Front Arm gripping his Crutch-Mounted Broadsword!
+    const fShX = hipX + Math.sin(torsoTilt) * 46 + 14;
+    const fShY = hipY - Math.cos(torsoTilt) * 46;
+    this._drawArm(ctx, fShX, fShY, frontHand.x, frontHand.y, skin, '#332b26');
+
+    // 6. Crutch-Mounted Broadsword Weapon (Gleaming Steel vs. Dragging Charred Dulled Iron!)
+    ctx.save();
+    ctx.translate(frontHand.x, frontHand.y);
+    ctx.rotate(bladeAngle);
+
+    // Forearm Crutch Cuff & Shaft extending behind hand
+    ctx.strokeStyle = '#0e1318';
+    ctx.lineWidth = 10;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-36, 0);
+    ctx.lineTo(14, 0);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#7f93a3';
+    ctx.lineWidth = 5.5;
+    ctx.beginPath();
+    ctx.moveTo(-36, 0);
+    ctx.lineTo(14, 0);
+    ctx.stroke();
+
+    // Forearm Cuff Collar
+    ctx.fillStyle = '#252d34';
+    ctx.fillRect(-38, -9, 10, 18);
+
+    // Forged Bronze Crossguard Mounting Sword to Crutch
+    ctx.fillStyle = '#c89748';
+    ctx.strokeStyle = '#140e09';
+    ctx.lineWidth = 2;
+    ctx.fillRect(10, -19, 10, 38);
+    ctx.strokeRect(10, -19, 10, 38);
+
+    // Heavy Broadsword Blade Extending from Crutch!
+    const bladeLen = dulled ? 104 : 118;
+    const bladeFill = isGhost ? '#ffd275' : dulled ? '#4e4a47' : '#d2e0ea';
+    const edgeGlow = dulled ? '#7a4834' : '#ff9c3b';
+
+    ctx.fillStyle = bladeFill;
+    ctx.strokeStyle = '#0d1014';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(20, -10);
+    ctx.lineTo(20 + bladeLen - 22, -9);
+    ctx.lineTo(20 + bladeLen, 0);
+    ctx.lineTo(20 + bladeLen - 22, 9);
+    ctx.lineTo(20, 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing Fuller / Tempered Edge Line along blade
+    if (!isGhost) {
+      ctx.strokeStyle = edgeGlow;
+      ctx.lineWidth = dulled ? 2 : 3;
+      ctx.beginPath();
+      ctx.moveTo(24, 0);
+      ctx.lineTo(20 + bladeLen - 16, 0);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+
+    // 7. Gleaming Steel & Fire Slash Arc during active sword frames!
+    if (!isGhost && inActive && !dulled && moveKey !== 'special2') {
+      ctx.save();
+      ctx.strokeStyle = moveKey === 'heavy' || moveKey === 'special1' ? 'rgba(255, 168, 66, 0.8)' : 'rgba(225, 240, 255, 0.72)';
+      ctx.lineWidth = moveKey === 'heavy' ? 14 : 9;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      if (moveKey === 'special1') {
+        ctx.moveTo(42, -102);
+        ctx.lineTo(192, -102);
+      } else {
+        ctx.arc(30, -98, moveKey === 'heavy' ? 136 : 112, -1.1, 0.65);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   // --- BACKGROUND STREAMER DESK (Harpeeer's Glamorous Wife Streaming with '$' Alerts!) ---
@@ -1122,8 +1473,55 @@ export class KombatRenderer {
   }
 
   _drawProjectiles(ctx, engine) {
+    const t = engine.elapsed;
     for (const p of engine.projectiles) {
-      // Motion trail arc
+      if (p.type === 'flamewave') {
+        const dir = p.facing || Math.sign(p.vx) || 1;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.scale(dir, 1);
+
+        // Outer blazing heat halo
+        const glow = ctx.createRadialGradient(0, 0, 12, 0, 0, 82);
+        glow.addColorStop(0, 'rgba(255, 214, 110, 0.72)');
+        glow.addColorStop(0.5, 'rgba(235, 92, 24, 0.45)');
+        glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, 0, 82, 0, Math.PI * 2);
+        ctx.fill();
+
+        const flicker = Math.sin(t * 28) * 6;
+        // Layered Crescent Fire Wave
+        ctx.fillStyle = '#d93d14';
+        ctx.beginPath();
+        ctx.moveTo(-26, -54);
+        ctx.quadraticCurveTo(44 + flicker, 0, -26, 54);
+        ctx.quadraticCurveTo(6, 0, -26, -54);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#ff9824';
+        ctx.beginPath();
+        ctx.moveTo(-14, -44);
+        ctx.quadraticCurveTo(36 + flicker * 0.6, 0, -14, 44);
+        ctx.quadraticCurveTo(8, 0, -14, -44);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#fff3c4';
+        ctx.beginPath();
+        ctx.moveTo(-4, -30);
+        ctx.quadraticCurveTo(24, 0, -4, 30);
+        ctx.quadraticCurveTo(10, 0, -4, -30);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.restore();
+        continue;
+      }
+
+      // Shoe Projectile Motion trail arc
       ctx.save();
       ctx.strokeStyle = 'rgba(240, 184, 101, 0.55)';
       ctx.lineWidth = 5;
@@ -2244,6 +2642,10 @@ export class KombatRenderer {
       else if (f.isWeakNerdy) mColor = Math.floor(time * 8) % 2 === 0 ? '#45d47b' : '#e03c31';
       else if (f.meter < 28) mColor = '#e0632c';
       else mColor = '#ffb838';
+    } else if (f.def.meterType === 'blade') {
+      if (f.isHoning) mColor = '#ffe08a';
+      else if (f.isBladeDulled) mColor = Math.floor(time * 7) % 2 === 0 ? '#e03c31' : '#7a6558';
+      else mColor = '#f0a63a';
     } else if (f.meter >= 50) {
       mColor = '#55dcff';
     }
@@ -2302,6 +2704,17 @@ export class KombatRenderer {
       } else {
         label = `🐺 WOLF FORM (${Math.round(f.meter)}%)`;
         labelColor = f.meter < 28 ? '#ff8b42' : '#ffd078';
+      }
+    } else if (f.def.meterType === 'blade') {
+      if (f.isHoning && f.meter < 99) {
+        label = `⚔ HONING AT FORGE (${Math.round(f.meter)}%)`;
+        labelColor = '#ffd275';
+      } else if (f.isBladeDulled) {
+        label = `⚠ BLADE DULLED — VISIT ARENA FORGE [R]`;
+        labelColor = '#ff7b47';
+      } else {
+        label = `⚔ BLADE EDGE ${Math.round(f.meter)}% — FLAME WAVE READY [T]`;
+        labelColor = '#f2c882';
       }
     } else if (f.meter >= 50) {
       label = `MOMENTUM ${Math.round(f.meter)}% — EX SPECIAL READY`;

@@ -717,6 +717,179 @@ export const FIGHTERS = {
       </svg>
     `,
   },
+
+  givan: {
+    id: 'givan',
+    name: 'THE GIV AN',
+    epithet: 'THE IRON BLADE',
+    style: 'Slow Heavy Crutch-Sword Master',
+    description:
+      'A stoic Black warrior with a full afro who moves slow and fights exclusively with a heavy broadsword forged onto his crutch—no punches or kicks, only massive steel reach.',
+    signatureLabel: 'BLAZING FLAME WAVE & ARENA FORGE',
+    signatureDesc:
+      'Special 2 fires a devastating Flame Wave that overheats & dulls his sword (dragging low). Visit either Arena Whetstone Forge & press [R] to hone the blade back to full power!',
+    quote: '"One blade. One strike. Forge it hot."',
+    maxHp: 1140,
+    walkSpeed: 215,
+    jumpVel: -670,
+    width: 82,
+    height: 184,
+    meterName: 'BLADE EDGE',
+    meterType: 'blade',
+    meterColor: '#e6b85c',
+    accentColor: '#ff7a24',
+    stats: {
+      power: 96,
+      speed: 48,
+      reach: 99,
+      resilience: 92,
+    },
+    moves: {
+      light: {
+        name: 'Crutch-Blade Slash',
+        startup: 0.14,
+        active: 0.14,
+        recovery: 0.18,
+        damage: 74,
+        chip: 14,
+        hitstun: 0.34,
+        blockstun: 0.18,
+        knockbackX: 195,
+        knockbackY: -60,
+        range: 148,
+        height: 54,
+        offsetY: -102,
+        heavy: false,
+        isSword: true,
+        meterGain: 0,
+        meterCost: 0,
+      },
+      heavy: {
+        name: 'Overhead Iron Cleave',
+        startup: 0.25,
+        active: 0.18,
+        recovery: 0.3,
+        damage: 156,
+        chip: 28,
+        hitstun: 0.48,
+        blockstun: 0.26,
+        knockbackX: 390,
+        knockbackY: -200,
+        range: 178,
+        height: 92,
+        offsetY: -106,
+        heavy: true,
+        isSword: true,
+        meterGain: 0,
+        meterCost: 12,
+      },
+      special1: {
+        name: 'Crutch-Lance Thrust',
+        startup: 0.2,
+        active: 0.24,
+        recovery: 0.28,
+        damage: 162,
+        chip: 30,
+        hitstun: 0.5,
+        blockstun: 0.26,
+        knockbackX: 460,
+        knockbackY: -165,
+        range: 196,
+        height: 56,
+        offsetY: -104,
+        heavy: true,
+        isSword: true,
+        launchVelX: 280,
+        launchVelY: 0,
+        meterGain: 0,
+        meterCost: 22,
+      },
+      special2: {
+        name: 'Blazing Flame Wave',
+        startup: 0.28,
+        active: 0.18,
+        recovery: 0.36,
+        damage: 210,
+        chip: 40,
+        hitstun: 0.58,
+        blockstun: 0.3,
+        knockbackX: 520,
+        knockbackY: -240,
+        range: 80,
+        height: 112,
+        offsetY: -98,
+        heavy: true,
+        isSword: true,
+        isFlameWave: true,
+        meterGain: 0,
+        meterCost: 100, // Overheats & dulls the blade until honed at the Forge!
+      },
+    },
+    portraitSvg: `
+      <svg viewBox="0 0 260 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The Giv An portrait">
+        <defs>
+          <radialGradient id="givBg" cx="50%" cy="38%" r="72%">
+            <stop offset="0%" stop-color="#4e2912"/>
+            <stop offset="56%" stop-color="#1d1410"/>
+            <stop offset="100%" stop-color="#090707"/>
+          </radialGradient>
+          <linearGradient id="givSkin" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#7c472b"/>
+            <stop offset="55%" stop-color="#5a311c"/>
+            <stop offset="100%" stop-color="#33180c"/>
+          </linearGradient>
+          <linearGradient id="givBlade" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#f2f7fa"/>
+            <stop offset="50%" stop-color="#a2b4c2"/>
+            <stop offset="100%" stop-color="#4d5c69"/>
+          </linearGradient>
+        </defs>
+        <rect width="260" height="260" fill="url(#givBg)"/>
+        <!-- Torchlit Temple Pillars & Forge Sparks -->
+        <rect x="14" y="18" width="24" height="242" fill="#17110e" opacity="0.8"/>
+        <rect x="222" y="18" width="24" height="242" fill="#17110e" opacity="0.8"/>
+        <circle cx="206" cy="94" r="46" fill="#ff8424" opacity="0.22"/>
+        <!-- Crutch-Mounted Broadsword Rising Behind Right Shoulder -->
+        <g transform="translate(206 130) rotate(12)" stroke="#0e1217" stroke-width="2.4">
+          <polygon points="0,-116 14,-82 12,42 -12,42 -14,-82" fill="url(#givBlade)"/>
+          <line x1="0" y1="-96" x2="0" y2="32" stroke="#ff9436" stroke-width="3" opacity="0.85"/>
+          <!-- Forged Crossguard & Crutch Shaft Mount -->
+          <rect x="-24" y="38" width="48" height="10" rx="3" fill="#c89748"/>
+          <rect x="-7" y="48" width="14" height="92" rx="3" fill="#637480"/>
+          <path d="M-20 76 Q0 62 20 76 L16 88 Q0 76 -16 88 Z" fill="#2d353c"/>
+        </g>
+        <!-- Full Sculptural Natural Afro -->
+        <g fill="#140f0e" stroke="#080606" stroke-width="2">
+          <circle cx="130" cy="64" r="54"/>
+          <circle cx="88" cy="72" r="24"/>
+          <circle cx="172" cy="72" r="24"/>
+          <circle cx="104" cy="36" r="24"/>
+          <circle cx="156" cy="36" r="24"/>
+        </g>
+        <!-- Weathered Dark & Gold-Trimmed Sleeveless Coat -->
+        <path d="M36 260 L58 168 Q88 144 130 144 Q172 144 202 168 L224 260 Z" fill="#23201e" stroke="#0d0b0a" stroke-width="3"/>
+        <path d="M96 146 L130 222 L164 146 L176 154 L130 242 L84 154 Z" fill="#c89748"/>
+        <path d="M108 144 L152 144 L130 202 Z" fill="#171413"/>
+        <!-- Neck -->
+        <rect x="110" y="118" width="40" height="34" rx="10" fill="url(#givSkin)"/>
+        <!-- Stoic Strong Face -->
+        <path d="M90 82 Q90 46 130 46 Q170 46 170 82 L165 116 Q158 142 130 146 Q102 142 95 116 Z" fill="url(#givSkin)" stroke="#1f0e08" stroke-width="2.4"/>
+        <!-- Sharp Hairline Edge & Sculpted Goatee -->
+        <path d="M92 66 Q130 58 168 66 L166 52 Q130 42 94 52 Z" fill="#140f0e"/>
+        <path d="M110 124 Q130 116 150 124 L145 142 Q130 148 115 142 Z" fill="#18110e"/>
+        <!-- Focused Brows & Calm Intense Eyes -->
+        <path d="M101 84 L122 88" stroke="#140d0a" stroke-width="4.5" stroke-linecap="round"/>
+        <path d="M159 84 L138 88" stroke="#140d0a" stroke-width="4.5" stroke-linecap="round"/>
+        <ellipse cx="112" cy="94" rx="6.5" ry="3.3" fill="#fff"/>
+        <ellipse cx="148" cy="94" rx="6.5" ry="3.3" fill="#fff"/>
+        <circle cx="113" cy="94" r="2.7" fill="#17100c"/>
+        <circle cx="147" cy="94" r="2.7" fill="#17100c"/>
+        <!-- Nose & Stoic Mouth -->
+        <path d="M124 108 Q130 113 136 108" fill="none" stroke="#2c140a" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M118 124 Q130 123 142 124" fill="none" stroke="#36180f" stroke-width="2.6" stroke-linecap="round"/>
+      </svg>
+    `,
+  },
 };
 
-export const FIGHTER_LIST = [FIGHTERS.voss, FIGHTERS.ken, FIGHTERS.shanet, FIGHTERS.harpeeer];
+export const FIGHTER_LIST = [FIGHTERS.voss, FIGHTERS.ken, FIGHTERS.shanet, FIGHTERS.harpeeer, FIGHTERS.givan];

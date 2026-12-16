@@ -9,6 +9,9 @@ export const WALL_RIGHT = 1192;
 export const HEATER_LEFT_X = 114;
 export const HEATER_RIGHT_X = 1166;
 export const HEATER_RANGE = 155;
+export const FORGE_LEFT_X = 215;
+export const FORGE_RIGHT_X = 1065;
+export const FORGE_RANGE = 135;
 const GRAVITY = 1950;
 
 export class FighterInstance {
@@ -27,7 +30,10 @@ export class FighterInstance {
     this.displayHp = fighterDef.maxHp;
 
     this.meter =
-      fighterDef.meterType === 'metabolic' || fighterDef.meterType === 'warmth' || fighterDef.meterType === 'lycan'
+      fighterDef.meterType === 'metabolic' ||
+      fighterDef.meterType === 'warmth' ||
+      fighterDef.meterType === 'lycan' ||
+      fighterDef.meterType === 'blade'
         ? 100
         : 30;
     this.maxMeter = 100;
@@ -44,7 +50,12 @@ export class FighterInstance {
     this.wasWolf = true;
     this.cashRainsCompleted = 0;
 
-    this.state = 'idle'; // idle, walk, crouch, jump, attack, hitstun, blockstun, knockdown, vault, recharge, recover, warmup, raincash, ko, victory
+    // The Giv An Crutch-Blade & Arena Whetstone Forge state
+    this.isHoning = false;
+    this.wasBladeDulled = false;
+    this.flameWavesFired = 0;
+
+    this.state = 'idle'; // idle, walk, crouch, jump, attack, hitstun, blockstun, knockdown, vault, recharge, recover, warmup, raincash, hone, ko, victory
     this.stateTimer = 0;
     this.animTime = 0;
 
@@ -98,10 +109,21 @@ export class FighterInstance {
     return this.def.meterType === 'lycan' && this.meter <= 8;
   }
 
+  get isBladeDulled() {
+    return this.def.meterType === 'blade' && this.meter <= 12;
+  }
+
   get isNearHeater() {
     return (
       Math.abs(this.x - HEATER_LEFT_X) <= HEATER_RANGE ||
       Math.abs(this.x - HEATER_RIGHT_X) <= HEATER_RANGE
+    );
+  }
+
+  get isNearForge() {
+    return (
+      Math.abs(this.x - FORGE_LEFT_X) <= FORGE_RANGE ||
+      Math.abs(this.x - FORGE_RIGHT_X) <= FORGE_RANGE
     );
   }
 
@@ -113,7 +135,8 @@ export class FighterInstance {
       this.state === 'crouch' ||
       this.state === 'recharge' ||
       this.state === 'warmup' ||
-      this.state === 'raincash'
+      this.state === 'raincash' ||
+      this.state === 'hone'
     ) {
       h = this.def.height * 0.72;
     }
@@ -129,7 +152,7 @@ export class FighterInstance {
   getActiveHitbox() {
     if (this.state !== 'attack' || !this.currentMove) return null;
     const m = this.currentMove;
-    if (m.isShoeThrow) return null; // Shoe throw uses projectile collision
+    if (m.isShoeThrow || m.isFlameWave) return null; // Uses projectile collision
     if (this.moveElapsed < m.startup || this.moveElapsed > m.startup + m.active) return null;
 
     let range = this.moveIsEx ? m.range * 1.15 : m.range;
@@ -137,6 +160,9 @@ export class FighterInstance {
     if (this.isWeakNerdy) {
       range *= 0.56; // Tiny weak slap reach when out of Wolf Energy!
       offsetY = -58;
+    } else if (this.isBladeDulled) {
+      range *= 0.72; // Dragging dulled sword has reduced reach!
+      offsetY = -66;
     }
     const w = range;
     const h = m.height;
@@ -154,7 +180,10 @@ export class FighterInstance {
     this.hp = this.maxHp;
     this.displayHp = this.maxHp;
     this.meter =
-      this.def.meterType === 'metabolic' || this.def.meterType === 'warmth' || this.def.meterType === 'lycan'
+      this.def.meterType === 'metabolic' ||
+      this.def.meterType === 'warmth' ||
+      this.def.meterType === 'lycan' ||
+      this.def.meterType === 'blade'
         ? 100
         : 30;
     this.surgeTimer = 0;
@@ -163,6 +192,8 @@ export class FighterInstance {
     this.isWarming = false;
     this.wasChilly = false;
     this.wasWolf = true;
+    this.isHoning = false;
+    this.wasBladeDulled = false;
     this.state = 'idle';
     this.stateTimer = 0;
     this.currentMove = null;
@@ -228,6 +259,10 @@ export class KombatEngine {
 
   get hasStreamerDesk() {
     return this.fighters.some((f) => f.id === 'harpeeer');
+  }
+
+  get hasForgeAnvils() {
+    return this.fighters.some((f) => f.id === 'givan');
   }
 
   _createEmbers() {
@@ -568,6 +603,51 @@ export class KombatEngine {
       }
     }
 
+    // The Giv An Arena Forge passive/active blade honing & dulled-blade dragging smoke/sparks
+    if (this.phase === 'active' && f.def.meterType === 'blade' && f.state !== 'ko') {
+      if (f.isNearForge && f.grounded && f.meter < 100) {
+        f.isHoning = true;
+        const rate = f.state === 'hone' ? 90 : 36;
+        const prev = f.meter;
+        f.meter = Math.min(f.maxMeter, f.meter + rate * dt);
+        if (Math.random() < (f.state === 'hone' ? 0.65 : 0.3)) {
+          this.particles.push({
+            x: f.x + f.facing * 24 + (Math.random() - 0.5) * 28,
+            y: f.y - 34 - Math.random() * 24,
+            vx: (Math.random() - 0.5) * 140,
+            vy: -90 - Math.random() * 90,
+            size: 2.8,
+            color: '#ffd275',
+            life: 0.3,
+            maxLife: 0.3,
+            gravity: 320,
+          });
+        }
+        if (prev < 98 && f.meter >= 98) {
+          f.wasBladeDulled = false;
+          audio.playWhetstoneSharpen();
+          this.spawnCallout(f.x, f.y - 190, 'BLADE TEMPERED!', '#ffd275');
+          this.spawnShockwave(f.x, f.y - 95, '#ff9c3b', 130, 5);
+        }
+      } else {
+        f.isHoning = false;
+        // Faint smoke/sparks trailing off the dulled blade dragging along the stone floor!
+        if (f.isBladeDulled && f.grounded && Math.random() < (f.state === 'walk' ? 0.35 : 0.14)) {
+          this.particles.push({
+            x: f.x + f.facing * 42 + (Math.random() - 0.5) * 18,
+            y: FLOOR_Y - 6,
+            vx: -f.facing * (20 + Math.random() * 40),
+            vy: -35 - Math.random() * 30,
+            size: 3,
+            color: f.state === 'walk' ? '#ff9442' : '#857d78',
+            life: 0.34,
+            maxLife: 0.34,
+            gravity: -20,
+          });
+        }
+      }
+    }
+
     // Auto-face opponent when neutral
     if (['idle', 'walk', 'crouch'].includes(f.state) && f.grounded) {
       f.facing = opp.x >= f.x ? 1 : -1;
@@ -745,13 +825,24 @@ export class KombatEngine {
       return;
     }
 
+    // THE GIV AN Whetstone Forge Honing Stance (rapidly sharpens & cools blade back to 100%)
+    if (f.state === 'hone') {
+      f.stateTimer -= dt;
+      f.vx *= Math.pow(0.03, dt);
+      this._applyPhysics(f, dt);
+      if (f.stateTimer <= 0 || f.meter >= 99.5) {
+        f.state = 'idle';
+      }
+      return;
+    }
+
     // Attack Execution
     if (f.state === 'attack' && f.currentMove) {
       const m = f.currentMove;
       const prevElapsed = f.moveElapsed;
       f.moveElapsed += dt;
 
-      // Apply launch velocity / projectile / sonic cry / wolf howl right as active frames begin
+      // Apply launch velocity / projectile / sonic cry / wolf howl / flame wave right as active frames begin
       if (prevElapsed < m.startup && f.moveElapsed >= m.startup) {
         if (m.launchVelX && !f.isWeakNerdy) f.vx = f.facing * m.launchVelX;
         if (m.launchVelY && !f.isWeakNerdy) f.vy = m.launchVelY;
@@ -766,6 +857,10 @@ export class KombatEngine {
           this.triggerShake(isRoar ? 9 : 5, 0.16);
         } else if (m.isShoeThrow) {
           this._spawnShoeProjectile(f, m);
+        } else if (m.isFlameWave) {
+          this._spawnFlameWaveProjectile(f, m);
+        } else if (m.isSword) {
+          audio.playSwordSlash(m.heavy);
         } else if (m.isWolfSpecial) {
           audio.playWolfHowl();
           this.spawnSparks(f.x + f.facing * 24, f.y - 96, '#ffb838', 12, 280);
@@ -835,7 +930,7 @@ export class KombatEngine {
 
     // Neutral / Jump / Crouch / Walk — Accept Player Actions
     if (this.phase === 'active') {
-      // Signature Tech / Recharge / Recover / Rain Cash
+      // Signature Tech / Recharge / Recover / Rain Cash / Hone Blade
       if (inp.tech && f.techCooldown <= 0 && f.grounded) {
         if (f.id === 'voss') {
           this._startVossVault(f, inp);
@@ -851,6 +946,9 @@ export class KombatEngine {
         if (f.id === 'harpeeer' && f.meter < 96) {
           this._startHarpeeerCashRain(f);
           return;
+        }
+        if (f.id === 'givan') {
+          if (this._startGivAnHone(f)) return;
         }
       }
 
@@ -982,6 +1080,7 @@ export class KombatEngine {
     f.shoesThrown += 1;
     audio.playShoeThrow();
     this.projectiles.push({
+      type: 'shoe',
       ownerSlot: f.slot,
       x: f.x + f.facing * 42,
       y: f.y - 118,
@@ -995,50 +1094,102 @@ export class KombatEngine {
     });
   }
 
+  _spawnFlameWaveProjectile(f, m) {
+    f.meter = 0; // Ultimate overheats & dulls the crutch-sword!
+    f.wasBladeDulled = true;
+    f.flameWavesFired += 1;
+    audio.playFlameWave();
+    this.triggerShake(13, 0.28);
+    this.spawnShockwave(f.x + f.facing * 74, f.y - 98, '#ff8e2b', 165, 8);
+    this.spawnSparks(f.x + f.facing * 74, f.y - 98, '#ffd275', 26, 440);
+    this.spawnCallout(f.x, f.y - 196, 'BLAZING FLAME WAVE!', '#ff9c3b');
+    this.spawnCallout(f.x, f.y - 166, 'BLADE OVERHEATED — VISIT FORGE!', '#d4a26a');
+
+    this.projectiles.push({
+      type: 'flamewave',
+      ownerSlot: f.slot,
+      x: f.x + f.facing * 82,
+      y: f.y - 96,
+      vx: f.facing * 640,
+      vy: 0,
+      rot: 0,
+      spin: 0,
+      facing: f.facing,
+      move: m,
+      life: 1.75,
+      hasHit: false,
+    });
+  }
+
   _updateProjectiles(dt) {
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const p = this.projectiles[i];
       p.life -= dt;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      p.vy += 460 * dt;
-      p.rot += p.spin * dt;
+
+      const isFlame = p.type === 'flamewave';
+      if (!isFlame) {
+        p.vy += 460 * dt;
+        p.rot += p.spin * dt;
+      } else if (Math.random() < 0.75) {
+        this.particles.push({
+          x: p.x + (Math.random() - 0.5) * 44,
+          y: p.y + (Math.random() - 0.5) * 68,
+          vx: -Math.sign(p.vx) * (60 + Math.random() * 90),
+          vy: -40 - Math.random() * 60,
+          size: 3.5 + Math.random() * 4,
+          color: Math.random() < 0.5 ? '#ff7a24' : '#ffe296',
+          life: 0.28,
+          maxLife: 0.28,
+          gravity: -40,
+        });
+      }
 
       const attacker = this.fighters[p.ownerSlot];
       const defender = this.fighters[1 - p.ownerSlot];
 
-      const projBox = { x: p.x - 20, y: p.y - 14, w: 40, h: 28 };
+      const projBox = isFlame
+        ? { x: p.x - 46, y: p.y - 54, w: 92, h: 108 }
+        : { x: p.x - 20, y: p.y - 14, w: 40, h: 28 };
+
       if (!p.hasHit && defender.state !== 'ko' && defender.invulnTimer <= 0 && rectsOverlap(projBox, defender.hurtbox)) {
         p.hasHit = true;
         this._applyProjectileHit(attacker, defender, p);
-        // Shoe bounces off and lands on arena floor for recovery!
-        this.droppedShoes.push({
-          ownerSlot: p.ownerSlot,
-          x: Math.max(WALL_LEFT + 20, Math.min(WALL_RIGHT - 20, p.x - Math.sign(p.vx) * 28)),
-          y: Math.min(FLOOR_Y - 6, p.y),
-          vx: -Math.sign(p.vx) * 140,
-          vy: -220,
-          rot: p.rot,
-          bobPhase: Math.random() * Math.PI * 2,
-          pickupDelay: 0.35,
-        });
+        if (!isFlame) {
+          // Shoe bounces off and lands on arena floor for recovery!
+          this.droppedShoes.push({
+            ownerSlot: p.ownerSlot,
+            x: Math.max(WALL_LEFT + 20, Math.min(WALL_RIGHT - 20, p.x - Math.sign(p.vx) * 28)),
+            y: Math.min(FLOOR_Y - 6, p.y),
+            vx: -Math.sign(p.vx) * 140,
+            vy: -220,
+            rot: p.rot,
+            bobPhase: Math.random() * Math.PI * 2,
+            pickupDelay: 0.35,
+          });
+        }
         this.projectiles.splice(i, 1);
         continue;
       }
 
-      // Hit wall or floor -> drops onto floor for recovery
-      if (p.x <= WALL_LEFT || p.x >= WALL_RIGHT || p.y >= FLOOR_Y - 6 || p.life <= 0) {
-        this.droppedShoes.push({
-          ownerSlot: p.ownerSlot,
-          x: Math.max(WALL_LEFT + 18, Math.min(WALL_RIGHT - 18, p.x)),
-          y: Math.min(FLOOR_Y - 6, p.y),
-          vx: -Math.sign(p.vx) * 90,
-          vy: p.y >= FLOOR_Y - 6 ? -120 : -60,
-          rot: p.rot,
-          bobPhase: Math.random() * Math.PI * 2,
-          pickupDelay: 0.35,
-        });
-        this.spawnSparks(p.x, Math.min(FLOOR_Y - 4, p.y), '#d6a452', 6, 160);
+      // Hit wall or floor
+      if (p.x <= WALL_LEFT || p.x >= WALL_RIGHT || (!isFlame && p.y >= FLOOR_Y - 6) || p.life <= 0) {
+        if (!isFlame) {
+          this.droppedShoes.push({
+            ownerSlot: p.ownerSlot,
+            x: Math.max(WALL_LEFT + 18, Math.min(WALL_RIGHT - 18, p.x)),
+            y: Math.min(FLOOR_Y - 6, p.y),
+            vx: -Math.sign(p.vx) * 90,
+            vy: p.y >= FLOOR_Y - 6 ? -120 : -60,
+            rot: p.rot,
+            bobPhase: Math.random() * Math.PI * 2,
+            pickupDelay: 0.35,
+          });
+          this.spawnSparks(p.x, Math.min(FLOOR_Y - 4, p.y), '#d6a452', 6, 160);
+        } else {
+          this.spawnSparks(p.x, p.y, '#ff8e2b', 18, 320);
+        }
         this.projectiles.splice(i, 1);
       }
     }
@@ -1076,6 +1227,7 @@ export class KombatEngine {
 
   _applyProjectileHit(attacker, defender, p) {
     const m = p.move;
+    const isFlame = p.type === 'flamewave';
     const hitDir = Math.sign(p.vx) || attacker.facing;
     const isHoldingBack =
       defender.state === 'walk' &&
@@ -1085,7 +1237,9 @@ export class KombatEngine {
       (defender.state === 'crouch' || isHoldingBack) &&
       defender.state !== 'attack' &&
       defender.state !== 'recharge' &&
-      defender.state !== 'warmup';
+      defender.state !== 'warmup' &&
+      defender.state !== 'hone' &&
+      defender.state !== 'raincash';
 
     if (canBlock) {
       defender.hp = Math.max(1, defender.hp - m.chip);
@@ -1096,9 +1250,9 @@ export class KombatEngine {
         defender.meter = Math.min(defender.maxMeter, defender.meter + 8);
       }
       audio.playBlock();
-      this.spawnSparks(p.x, p.y, '#d9ecff', 10, 260);
+      this.spawnSparks(p.x, p.y, isFlame ? '#ffad42' : '#d9ecff', 14, 290);
       this.spawnCallout(p.x, p.y - 36, 'BLOCKED', '#b8d7f0');
-      this.hitstop = 0.035;
+      this.hitstop = 0.04;
       return;
     }
 
@@ -1110,20 +1264,21 @@ export class KombatEngine {
     attacker.maxComboLanded = Math.max(attacker.maxComboLanded, attacker.comboCount);
 
     audio.playHit(true);
-    this.spawnSparks(p.x, p.y, '#f0b865', 18, 420);
-    this.spawnShockwave(p.x, p.y, '#f0b865', 80, 4);
-    this.spawnCallout(p.x, p.y - 42, 'SHOE SMACK!', '#f0b865');
-    this.hitstop = 0.065;
-    this.triggerShake(8, 0.16);
+    const fxColor = isFlame ? '#ff7a24' : '#f0b865';
+    this.spawnSparks(p.x, p.y, fxColor, isFlame ? 28 : 18, isFlame ? 490 : 420);
+    this.spawnShockwave(p.x, p.y, fxColor, isFlame ? 145 : 80, isFlame ? 7 : 4);
+    this.spawnCallout(p.x, p.y - 42, isFlame ? 'BLAZING IMPACT!' : 'SHOE SMACK!', fxColor);
+    this.hitstop = isFlame ? 0.1 : 0.065;
+    this.triggerShake(isFlame ? 14 : 8, isFlame ? 0.25 : 0.16);
 
     defender.currentMove = null;
     defender.currentMoveKey = null;
-    defender.flashColor = '#f0b865';
-    defender.flashTimer = 0.14;
+    defender.flashColor = fxColor;
+    defender.flashTimer = 0.16;
     defender.vx = hitDir * m.knockbackX;
     defender.vy = m.knockbackY;
-    defender.state = 'hitstun';
-    defender.stateTimer = m.hitstun;
+    defender.state = isFlame ? 'knockdown' : 'hitstun';
+    defender.stateTimer = isFlame ? 0.72 : m.hitstun;
   }
 
   _startHarpeeerCashRain(f) {
@@ -1134,6 +1289,23 @@ export class KombatEngine {
     this.streamHypeTimer = 1.4;
     audio.playCashRain();
     this.spawnCallout(f.x, f.y - 165, 'MAKING IT RAIN! $$$', '#45d47b');
+  }
+
+  _startGivAnHone(f) {
+    if (f.isNearForge && f.meter < 98) {
+      f.state = 'hone';
+      f.stateTimer = 0.85;
+      f.vx = 0;
+      f.techCooldown = 0.9;
+      audio.playWhetstoneSharpen();
+      return true;
+    }
+    if (f.meter < 95 && f.flashTimer <= 0) {
+      this.spawnCallout(f.x, f.y - 190, 'GO TO ARENA FORGE TO HONE!', '#ff9c3b');
+      f.flashColor = '#ff9c3b';
+      f.flashTimer = 0.22;
+    }
+    return false;
   }
 
   _startAttack(f, moveKey) {
@@ -1149,6 +1321,23 @@ export class KombatEngine {
         f.flashTimer = 0.25;
       }
       return false;
+    }
+
+    // Check The Giv An dulled-blade lockout on specials & Blade Edge usage
+    if (f.def.meterType === 'blade') {
+      if (f.isBladeDulled && (moveKey === 'special1' || moveKey === 'special2')) {
+        if (f.flashTimer <= 0) {
+          this.spawnCallout(f.x, f.y - 190, 'BLADE DULLED! VISIT FORGE [R]', '#ff9c3b');
+          audio.playLowMeterBeep();
+          f.flashColor = '#ff9c3b';
+          f.flashTimer = 0.26;
+        }
+        return false;
+      }
+      if (!m.isFlameWave && m.meterCost && !f.isBladeDulled) {
+        f.meter = Math.max(0, f.meter - m.meterCost);
+        if (f.isBladeDulled) f.wasBladeDulled = true;
+      }
     }
 
     // Check Harpeeer Weak Nerdy Form special lockout & Wolf Energy consumption
@@ -1271,17 +1460,19 @@ export class KombatEngine {
       (defender.state === 'crouch' || isHoldingBack) &&
       defender.state !== 'attack' &&
       defender.state !== 'recharge' &&
-      defender.state !== 'raincash';
+      defender.state !== 'raincash' &&
+      defender.state !== 'hone';
 
     const hitX = (hitbox.x + hitbox.w / 2 + defender.x) / 2;
     const hitY = hitbox.y + hitbox.h / 2;
 
     if (canBlock) {
-      const chipDmg = attacker.isWeakNerdy
-        ? 4
-        : attacker.moveIsEx
-          ? Math.round(m.chip * 1.3)
-          : m.chip;
+      const chipDmg =
+        attacker.isWeakNerdy || attacker.isBladeDulled
+          ? 5
+          : attacker.moveIsEx
+            ? Math.round(m.chip * 1.3)
+            : m.chip;
       defender.hp = Math.max(1, defender.hp - chipDmg);
       defender.state = 'blockstun';
       defender.stateTimer = m.blockstun;
@@ -1296,15 +1487,19 @@ export class KombatEngine {
       return;
     }
 
-    // Calculate damage with modifiers (EX, Ken Surge, Ken Low Meter, Harpeeer Weak Form, Counter)
+    // Calculate damage with modifiers (EX, Ken Surge, Ken Low Meter, Harpeeer Weak Form, Giv An Dulled Blade, Counter)
     let dmg = m.damage;
     if (attacker.moveIsEx) dmg *= 1.28;
     if (attacker.surgeTimer > 0) dmg *= 1.18;
     if (attacker.isLowMeter) dmg *= 0.68;
     if (attacker.isWeakNerdy) dmg *= 0.3; // Super weak when out of Wolf Energy!
+    if (attacker.isBladeDulled) dmg *= 0.44; // Dragging dulled sword hits weak until honed!
 
     const isCounter =
-      defender.state === 'attack' || defender.state === 'recharge' || defender.state === 'raincash';
+      defender.state === 'attack' ||
+      defender.state === 'recharge' ||
+      defender.state === 'raincash' ||
+      defender.state === 'hone';
     if (isCounter) dmg *= 1.15;
     dmg = Math.round(dmg);
 
@@ -1325,7 +1520,7 @@ export class KombatEngine {
     attacker.comboDisplayTimer = 1.45;
     attacker.maxComboLanded = Math.max(attacker.maxComboLanded, attacker.comboCount);
 
-    const heavyHit = (m.heavy || attacker.moveIsEx) && !attacker.isWeakNerdy;
+    const heavyHit = (m.heavy || attacker.moveIsEx) && !attacker.isWeakNerdy && !attacker.isBladeDulled;
     audio.playHit(heavyHit);
     const sparkColor = attacker.moveIsEx ? '#55dcff' : heavyHit ? '#ff8b36' : '#f5d27a';
     this.spawnSparks(hitX, hitY, sparkColor, heavyHit ? 22 : 10, heavyHit ? 460 : 240);
@@ -1347,6 +1542,8 @@ export class KombatEngine {
       this.spawnCallout(defender.x, defender.y - 190, 'RECHARGE INTERRUPTED!', '#e03c31');
     } else if (defender.state === 'raincash') {
       this.spawnCallout(defender.x, defender.y - 175, 'DONATION INTERRUPTED!', '#e03c31');
+    } else if (defender.state === 'hone') {
+      this.spawnCallout(defender.x, defender.y - 185, 'HONING INTERRUPTED!', '#e03c31');
     } else if (isCounter) {
       this.spawnCallout(hitX, hitY - 46, 'COUNTER!', '#ff9642');
     }
@@ -1501,6 +1698,21 @@ export class KombatEngine {
       }
     }
 
+    // 1d. THE GIV AN AI: Walk to nearest Arena Whetstone Forge to hone when blade is dulled!
+    if (me.id === 'givan' && me.grounded && (me.isBladeDulled || (me.wasBladeDulled && me.meter < 80 && me.isNearForge))) {
+      if (me.isNearForge) {
+        if (dist > 165 || opp.state === 'knockdown') inp.tech = true;
+        else inp.light = true;
+      } else {
+        const distLeft = Math.abs(me.x - FORGE_LEFT_X);
+        const distRight = Math.abs(me.x - FORGE_RIGHT_X);
+        if (distLeft < distRight) inp.left = true;
+        else inp.right = true;
+      }
+      this.aiIntent[slot] = inp;
+      return inp;
+    }
+
     // 2. React defensively when opponent attacks at close range
     if (opp.state === 'attack' && dist < 210 && Math.random() < cfg.blockChance) {
       if (towardLeft) inp.right = true;
@@ -1510,8 +1722,8 @@ export class KombatEngine {
       return inp;
     }
 
-    // 3. Punish Ken while recharging, ShaNet warming up, or Harpeeer raining cash!
-    if (opp.state === 'recharge' || opp.state === 'warmup' || opp.state === 'raincash') {
+    // 3. Punish Ken recharging, ShaNet warming up, Harpeeer raining cash, or Giv An honing!
+    if (opp.state === 'recharge' || opp.state === 'warmup' || opp.state === 'raincash' || opp.state === 'hone') {
       if (dist > 170) {
         if (me.id === 'voss' && Math.random() < 0.65) {
           inp.special2 = true; // Dropkick punish!
@@ -1519,6 +1731,8 @@ export class KombatEngine {
           inp.special2 = true; // Alpha Wolf Pounce!
         } else if (me.id === 'shanet' && me.shoes > 0 && !me.isTooCold) {
           inp.special2 = true; // Flying shoe snipe!
+        } else if (me.id === 'givan' && !me.isBladeDulled && Math.random() < 0.6) {
+          inp.special2 = true; // Blazing Flame Wave punish!
         } else if (me.id === 'ken' && Math.random() < 0.55) {
           inp.special1 = true;
         } else {
@@ -1539,6 +1753,8 @@ export class KombatEngine {
         else if (dist < 350) inp.special1 = true; // Acoustic Megaphone Roar!
         else if (towardLeft) inp.left = true;
         else inp.right = true;
+      } else if (me.id === 'givan' && !isAttract && !me.isBladeDulled && Math.random() < cfg.aggro * 0.32) {
+        inp.special2 = true; // Unleash Blazing Flame Wave!
       } else {
         if (towardLeft) inp.left = true;
         else inp.right = true;
@@ -1560,6 +1776,7 @@ export class KombatEngine {
         if (me.id === 'voss') inp.heavy = true; // Long-reach crutch sweep
         else if (me.id === 'shanet' && !me.isTooCold) inp.heavy = true; // Booming Sonic Shout!
         else if (me.id === 'harpeeer' && me.isWolfForm) inp.heavy = true; // Savage Fang Lunge!
+        else if (me.id === 'givan') inp.heavy = true; // Long-reach Overhead Iron Cleave!
         else if (me.id === 'ken' && me.meter > 30) inp.special2 = true; // Seismic ground slam
         else {
           if (towardLeft) inp.left = true;

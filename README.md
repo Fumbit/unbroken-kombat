@@ -46,6 +46,16 @@ A 90s arcade-style 2D browser fighting game built with HTML5 Canvas, Vanilla CSS
   - **Special 2 (`T`):** Alpha Wolf Pounce — ferocious full-screen wolf leap (Wolf Form)
   - **Tech (`R` / `Space`):** Make It Rain — rain cash from his wallet onto his wife's stream to refill Wolf Energy & unleash Wolf Form
 
+### THE GIV AN — *The Iron Blade*
+- **Style:** Slow, heavy Black warrior with a full afro wielding a broadsword mounted directly to his crutch (no punches or kicks)
+- **Signature Mechanic:** **Blazing Flame Wave & Arena Whetstone Forge** — Special 2 fires a devastating **Blazing Flame Wave** across the arena that overheats and dulls his sword (visibly dragging low with reduced damage and locked specials). Walk over to either spinning **Arena Forge** and press **`R` / `Space`** to hone the blade back to full power!
+- **Moveset:**
+  - **Light (`F`):** Crutch-Blade Slash — long-reach horizontal steel slash
+  - **Heavy (`G`):** Overhead Iron Cleave — massive downward broadsword chop
+  - **Special 1 (`H`):** Crutch-Lance Thrust — piercing forward sword lunge
+  - **Special 2 (`T`):** Blazing Flame Wave — huge fire wave projectile (overheats blade)
+  - **Tech (`R` / `Space`):** Hone Blade at either Arena Whetstone Forge
+
 ## Controls
 
 ### 1P vs CPU (supports both WASD and Arrow layouts)

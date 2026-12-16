@@ -335,7 +335,9 @@ function showResultScreen(winnerIdx, winner, loser, wins) {
         ? winner.shoesThrown
         : winner.id === 'harpeeer'
           ? winner.cashRainsCompleted
-          : winner.vaultsUsed;
+          : winner.id === 'givan'
+            ? winner.flameWavesFired
+            : winner.vaultsUsed;
   const specialStatLbl =
     winner.id === 'ken'
       ? 'RECHARGES'
@@ -343,7 +345,9 @@ function showResultScreen(winnerIdx, winner, loser, wins) {
         ? 'SHOES THROWN'
         : winner.id === 'harpeeer'
           ? 'CASH RAINS'
-          : 'CRUTCH VAULTS';
+          : winner.id === 'givan'
+            ? 'FLAME WAVES'
+            : 'CRUTCH VAULTS';
 
   resultStats.innerHTML = `
     <div>
