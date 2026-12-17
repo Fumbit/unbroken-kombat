@@ -420,6 +420,11 @@ body {
   box-shadow: 0 0 0 1px var(--gold), 0 12px 32px rgba(214, 164, 82, 0.28);
 }
 
+.fighter-card.boss-card {
+  background: linear-gradient(145deg, rgba(52, 24, 20, 0.96), rgba(20, 12, 12, 0.98));
+  border-color: rgba(230, 186, 99, 0.65);
+}
+
 .fighter-card.selected-both {
   border-color: var(--ember);
   box-shadow: 0 0 0 2px var(--ember), 0 12px 32px rgba(232, 122, 36, 0.35);
@@ -440,6 +445,11 @@ body {
   font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.1em;
+}
+
+.pick-pill.boss {
+  background: linear-gradient(180deg, #ffd275, #b8842a);
+  color: #1a0d08;
 }
 
 .pick-pill.p1 {

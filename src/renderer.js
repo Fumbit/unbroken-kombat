@@ -51,18 +51,29 @@ export class KombatRenderer {
       }
     }
 
+    // 3b. THE JERM Boss Ultimate PowerPoint Backdrop (behind fighters during cutscene!)
+    if (engine.cutscene && engine.cutscene.active) {
+      this._drawBossCutsceneBackdrop(ctx, engine);
+    }
+
     // 4. Fighters (draw attacking fighter on top)
     const sorted = [...engine.fighters].sort((a, b) => (a.state === 'attack' ? 1 : 0) - (b.state === 'attack' ? 1 : 0));
     for (const f of sorted) {
       this._drawFighter(ctx, f, engine.elapsed);
     }
 
-    // 4b. Active Flying Shoe Projectiles & Harpeeer Cash Bills
+    // 4b. Active Flying Shoe / Flame / Ghost Stampede Projectiles, Ghost Coworker Attacks & Cash Bills
+    this._drawGhostAttacks(ctx, engine);
     this._drawProjectiles(ctx, engine);
     this._drawCashBills(ctx, engine);
 
     // 5. Shockwaves, Particles & Floating Callouts
     this._drawEffects(ctx, engine);
+
+    // 5b. THE JERM Boss Ultimate Cutscene Flurry, Hit Counter & Coffee Sip Spotlight
+    if (engine.cutscene && engine.cutscene.active) {
+      this._drawBossCutsceneForeground(ctx, engine);
+    }
 
     // 6. Ambient Drifting Embers (foreground layer)
     this._drawEmbers(ctx, engine.embers);
@@ -284,6 +295,16 @@ export class KombatRenderer {
       ctx.beginPath();
       ctx.arc(f.x, f.y - 88, 92, 0, Math.PI * 2);
       ctx.fill();
+    } else if (f.id === 'thejerm' && f.isBossReady) {
+      const pulse = 0.65 + Math.sin(time * 12) * 0.3;
+      const aura = ctx.createRadialGradient(f.x, f.y - 100, 18, f.x, f.y - 100, 125);
+      aura.addColorStop(0, `rgba(255, 210, 117, ${0.34 * pulse})`);
+      aura.addColorStop(0.55, `rgba(224, 60, 49, ${0.18 * pulse})`);
+      aura.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y - 100, 125, 0, Math.PI * 2);
+      ctx.fill();
     }
 
     this._drawFighterBody(ctx, f, f.x, f.y, f.facing, false);
@@ -397,6 +418,16 @@ export class KombatRenderer {
       }
     }
 
+    // The Jerm Boss Ultimate Ready Prompt above head
+    if (f.id === 'thejerm' && f.isBossReady && f.state !== 'ko' && f.state !== 'ultimatesip' && Math.floor(time * 5) % 2 === 0) {
+      ctx.save();
+      ctx.fillStyle = '#ffd275';
+      ctx.font = '800 16px "Barlow Condensed", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('★ ULTIMATE READY — PRESS [T]!', f.x, f.y - f.def.height - 20);
+      ctx.restore();
+    }
+
     ctx.restore();
   }
 
@@ -423,6 +454,8 @@ export class KombatRenderer {
       this._drawHarpeeerArticulated(ctx, f, isGhost);
     } else if (f.id === 'givan') {
       this._drawGivAnArticulated(ctx, f, isGhost);
+    } else if (f.id === 'thejerm') {
+      this._drawTheJermArticulated(ctx, f, isGhost);
     } else {
       this._drawKenArticulated(ctx, f, isGhost);
     }
@@ -1739,6 +1772,15 @@ export class KombatRenderer {
         continue;
       }
 
+      if (p.type === 'ghostsquad') {
+        const dir = p.facing || Math.sign(p.vx) || 1;
+        // Trio of rushing translucent office coworker ghosts charging across the arena!
+        this._drawGhostCoworkerSprite(ctx, p.x - dir * 34, p.y + 42, dir, 0.9, 0.65, 'clipboard', t + 0.6);
+        this._drawGhostCoworkerSprite(ctx, p.x + dir * 24, p.y + 44, dir, 1.08, 0.9, 'briefcase', t);
+        this._drawGhostCoworkerSprite(ctx, p.x - dir * 6, p.y + 24, dir, 0.95, 0.78, 'stapler', t + 1.3);
+        continue;
+      }
+
       // Shoe Projectile Motion trail arc
       ctx.save();
       ctx.strokeStyle = 'rgba(240, 184, 101, 0.55)';
@@ -1749,6 +1791,597 @@ export class KombatRenderer {
       ctx.stroke();
       ctx.restore();
       this._drawShoe(ctx, p.x, p.y, p.rot, 1.15);
+    }
+  }
+
+  // --- THE JERM: THE FINAL BOSS (Super Buffed, Small White Beard, Red Hat, Sleeveless Shirt, Steaming Coffee Mug) ---
+  _drawTheJermArticulated(ctx, f, isGhost) {
+    const t = f.animTime;
+    const isAttack = f.state === 'attack' && f.currentMove;
+    const isSipping = f.state === 'coffeesip' || f.state === 'ultimatesip';
+
+    // Barely moves! Ultra-chill, unbothered massive boss posture
+    const bob = Math.sin(t * 2.4) * 1.4;
+    let torsoTilt = 0.01;
+    let torsoY = -120 + bob;
+    let frontFoot = { x: 24, y: -4 };
+    let backFoot = { x: -24, y: -4 };
+    let kneeFront = { x: 24, y: -50 };
+    let kneeBack = { x: -22, y: -50 };
+
+    // Front hand ALWAYS holds his steaming coffee mug steadily!
+    let coffeeHand = { x: 34, y: torsoY + 12 };
+    // Back hand barely lifts — lazily points forward when summoning coworker ghosts!
+    let commandHand = { x: -28, y: torsoY + 26 };
+
+    if (f.state === 'walk') {
+      // Minimal unfazed swagger — barely shifts his feet and NEVER spills his coffee
+      const stride = Math.sin(t * 5.2);
+      frontFoot = { x: 22 + stride * 12, y: -4 - Math.max(0, stride) * 3 };
+      backFoot = { x: -22 - stride * 12, y: -4 - Math.max(0, -stride) * 3 };
+      coffeeHand = { x: 34, y: torsoY + 12 };
+    } else if (f.state === 'crouch' || f.state === 'blockstun') {
+      torsoY = -98;
+      coffeeHand = { x: 32, y: torsoY + 6 };
+      commandHand = { x: 22, y: torsoY - 6 };
+      kneeFront = { x: 28, y: -38 };
+      kneeBack = { x: -24, y: -38 };
+    } else if (isSipping) {
+      // Calmly lifts his steaming coffee mug right up to his mouth for a smug sip!
+      const sipLift = f.state === 'ultimatesip' ? 1 : Math.sin(Math.min(1, f.stateTimer / 0.58) * Math.PI);
+      torsoTilt = -0.05 * sipLift;
+      coffeeHand = { x: 34 - sipLift * 14, y: torsoY + 12 - sipLift * 44 };
+      commandHand = { x: -26, y: torsoY + 24 };
+    } else if (f.state === 'hitstun') {
+      torsoTilt = -0.14;
+      coffeeHand = { x: 36, y: torsoY + 10 }; // Still doesn't drop the coffee!
+    } else if (f.state === 'victory') {
+      // Smug victory toast with his coffee mug
+      coffeeHand = { x: 36, y: torsoY - 26 + Math.sin(t * 3) * 2 };
+      commandHand = { x: -28, y: torsoY + 22 };
+    } else if (isAttack) {
+      // The Jerm barely moves — just casually gestures with his free hand to summon ghost coworkers!
+      commandHand = { x: 46, y: torsoY - 8 };
+      coffeeHand = { x: 28, y: torsoY + 16 };
+    }
+
+    const hipX = 0;
+    const hipY = torsoY + 52;
+    const skin = isGhost ? '#ffd275' : '#dba886';
+    const shirt = isGhost ? '#c9332b' : '#1f1d21';
+    const pants = isGhost ? '#7a201d' : '#1b1d24';
+
+    // 1. Massive Legs
+    this._drawLimb(ctx, hipX - 12, hipY, kneeBack.x, kneeBack.y, backFoot.x, backFoot.y, pants, '#141110', 24, 19);
+    this._drawLimb(ctx, hipX + 12, hipY, kneeFront.x, kneeFront.y, frontFoot.x, frontFoot.y, '#242730', '#181413', 25, 20);
+
+    // 2. Back Massive Bare Muscular Arm (gestures lazily to summon ghost coworkers)
+    const bShX = hipX - 24;
+    const bShY = torsoY - 12;
+    this._drawJermMuscleArm(ctx, bShX, bShY, commandHand.x, commandHand.y, skin, isGhost);
+
+    // 3. Super-Buffed Broad Torso in Sleeveless Shirt!
+    ctx.save();
+    ctx.translate(hipX, hipY);
+    ctx.rotate(torsoTilt);
+
+    // Huge V-taper chest & shoulders
+    ctx.fillStyle = shirt;
+    ctx.strokeStyle = '#0a0809';
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.moveTo(-26, 8);
+    ctx.lineTo(-36, -66);
+    ctx.lineTo(36, -66);
+    ctx.lineTo(26, 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Sleeveless armhole cut-outs showing huge muscular deltoids & crimson collar trim
+    ctx.fillStyle = skin;
+    ctx.beginPath();
+    ctx.arc(-32, -52, 13, 0, Math.PI * 2);
+    ctx.arc(32, -52, 13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#c9332b';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-14, -64);
+    ctx.quadraticCurveTo(2, -50, 18, -64);
+    ctx.stroke();
+
+    // Subtle chest definition & belt
+    ctx.fillStyle = '#141110';
+    ctx.fillRect(-27, -2, 54, 10);
+    ctx.fillStyle = '#ffd275';
+    ctx.fillRect(-4, -1, 14, 8);
+
+    // Thick Muscular Neck & Strong Head
+    ctx.fillStyle = skin;
+    ctx.fillRect(-10, -76, 22, 14);
+    ctx.strokeStyle = '#24130d';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(3, -84, 18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Small Crisp White Beard & White Mustache!
+    ctx.fillStyle = isGhost ? '#ffffff' : '#f2f5f8';
+    ctx.strokeStyle = '#8b949e';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(4, -77);
+    ctx.quadraticCurveTo(18, -76, 21, -72);
+    ctx.quadraticCurveTo(20, -61, 8, -61);
+    ctx.quadraticCurveTo(2, -64, 4, -77);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Calm Unfazed Boss Eye & Brow
+    if (!isGhost) {
+      ctx.strokeStyle = '#29201c';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(7, -89);
+      ctx.lineTo(18, -87.5);
+      ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(10, -86, 6, 3);
+      ctx.fillStyle = '#14100e';
+      ctx.fillRect(13, -86, 3, 3);
+    }
+
+    // Iconic Bright Red Baseball Hat with Curved Brim!
+    ctx.fillStyle = isGhost ? '#ff5442' : '#d42622';
+    ctx.strokeStyle = '#2b0807';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(2, -91, 19, Math.PI, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Forward Red Hat Brim
+    ctx.fillStyle = isGhost ? '#ff5442' : '#b81d19';
+    ctx.beginPath();
+    ctx.moveTo(-14, -91);
+    ctx.lineTo(31, -90);
+    ctx.lineTo(27, -85);
+    ctx.lineTo(-14, -88);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Tiny Gold Boss Dot on Red Cap
+    if (!isGhost) {
+      ctx.fillStyle = '#ffd275';
+      ctx.beginPath();
+      ctx.arc(10, -98, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore(); // end torso/head
+
+    // 4. Front Massive Bare Muscular Arm holding his Steaming Coffee Mug!
+    const fShX = hipX + Math.sin(torsoTilt) * 52 + 24;
+    const fShY = hipY - Math.cos(torsoTilt) * 52;
+    this._drawJermMuscleArm(ctx, fShX, fShY, coffeeHand.x, coffeeHand.y, skin, isGhost);
+
+    // 5. Steaming Ceramic Boss Coffee Mug!
+    if (!isGhost) {
+      ctx.save();
+      ctx.translate(coffeeHand.x + 6, coffeeHand.y - 2);
+      if (isSipping) ctx.rotate(-0.45);
+
+      // Mug Handle
+      ctx.strokeStyle = '#e8e2d8';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.arc(-8, 0, 6, Math.PI * 0.5, Math.PI * 1.5);
+      ctx.stroke();
+
+      // Ceramic Mug Body
+      ctx.fillStyle = '#f5f0e6';
+      ctx.strokeStyle = '#1a1412';
+      ctx.lineWidth = 2;
+      ctx.fillRect(-8, -11, 18, 22);
+      ctx.strokeRect(-8, -11, 18, 22);
+      // Red Boss Stripe on Mug
+      ctx.fillStyle = '#c9241e';
+      ctx.fillRect(-8, -3, 18, 6);
+
+      // Animated Rising Hot Coffee Steam Wisps
+      const steamShift = Math.sin(t * 7) * 3;
+      ctx.strokeStyle = 'rgba(255, 244, 214, 0.72)';
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-2, -14);
+      ctx.quadraticCurveTo(-5 + steamShift, -22, 0, -30);
+      ctx.moveTo(5, -14);
+      ctx.quadraticCurveTo(8 - steamShift, -23, 3, -32);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+  }
+
+  _drawJermMuscleArm(ctx, sx, sy, hx, hy, skin, isGhost) {
+    ctx.save();
+    const mx = (sx + hx) / 2 + 5;
+    const my = (sy + hy) / 2 + 8;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // Thick outline for huge biceps
+    ctx.strokeStyle = '#170d08';
+    ctx.lineWidth = 24;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(mx, my);
+    ctx.lineTo(hx, hy);
+    ctx.stroke();
+
+    // Bare jacked upper arm & forearm
+    ctx.strokeStyle = skin;
+    ctx.lineWidth = 19;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(mx, my);
+    ctx.lineTo(hx, hy);
+    ctx.stroke();
+
+    // Bicep highlight curve
+    if (!isGhost) {
+      ctx.strokeStyle = '#f2ceb6';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(sx + 2, sy + 2);
+      ctx.lineTo(mx - 2, my - 4);
+      ctx.stroke();
+    }
+
+    // Fist/Hand
+    ctx.fillStyle = skin;
+    ctx.strokeStyle = '#1b0f0a';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(hx, hy, 10.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // --- SPECTRAL COWORKER GHOST SPRITE (Summoned by The Jerm for ALL Attacks!) ---
+  _drawGhostCoworkerSprite(ctx, x, y, facing, scale = 1, alpha = 0.85, prop = 'clipboard', t = 0) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(facing * scale, scale);
+    ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+
+    const floatY = Math.sin(t * 11) * 5;
+    ctx.translate(0, floatY);
+
+    // Eerie cyan ectoplasmic halo
+    const halo = ctx.createRadialGradient(0, -82, 10, 0, -82, 74);
+    halo.addColorStop(0, 'rgba(130, 240, 255, 0.42)');
+    halo.addColorStop(1, 'rgba(0, 180, 220, 0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(0, -82, 74, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Translucent wavy ghostly office-shirt body tapering into ectoplasm
+    const ghostGrad = ctx.createLinearGradient(0, -135, 0, -10);
+    ghostGrad.addColorStop(0, 'rgba(205, 250, 255, 0.88)');
+    ghostGrad.addColorStop(0.65, 'rgba(92, 224, 255, 0.64)');
+    ghostGrad.addColorStop(1, 'rgba(56, 180, 220, 0.08)');
+    ctx.fillStyle = ghostGrad;
+    ctx.strokeStyle = '#c8fbff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-24, -18);
+    ctx.quadraticCurveTo(-28, -82, -18, -112);
+    ctx.lineTo(18, -112);
+    ctx.quadraticCurveTo(30, -82, 24, -18);
+    ctx.quadraticCurveTo(14, -30, 6, -14);
+    ctx.quadraticCurveTo(-2, -28, -10, -14);
+    ctx.quadraticCurveTo(-18, -28, -24, -18);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Spectral Office Necktie & Employee ID Lanyard!
+    ctx.fillStyle = 'rgba(255, 226, 150, 0.85)';
+    ctx.beginPath();
+    ctx.moveTo(4, -108);
+    ctx.lineTo(10, -70);
+    ctx.lineTo(5, -60);
+    ctx.lineTo(-1, -70);
+    ctx.closePath();
+    ctx.fill();
+    // Spectral ID Badge
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+    ctx.fillRect(-14, -92, 10, 13);
+
+    // Translucent Coworker Head & Glowing White Eyes
+    ctx.fillStyle = 'rgba(210, 252, 255, 0.9)';
+    ctx.beginPath();
+    ctx.arc(2, -128, 16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Neat ghostly side-part hair
+    ctx.fillStyle = 'rgba(84, 200, 232, 0.85)';
+    ctx.beginPath();
+    ctx.arc(0, -133, 15.5, Math.PI, 0);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(9, -128, 2.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Lunging Ghost Arm & Corporate Weapon Prop (Clipboard / Giant Briefcase / Stapler!)
+    ctx.strokeStyle = 'rgba(180, 248, 255, 0.9)';
+    ctx.lineWidth = 10;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(12, -98);
+    ctx.lineTo(48, -94);
+    ctx.stroke();
+
+    if (prop === 'briefcase') {
+      // Heavy Spectral HR Briefcase Slam!
+      ctx.fillStyle = 'rgba(255, 210, 117, 0.85)';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.2;
+      ctx.fillRect(42, -112, 34, 26);
+      ctx.strokeRect(42, -112, 34, 26);
+      ctx.strokeRect(52, -118, 14, 6);
+    } else if (prop === 'stapler') {
+      // Oversized Spectral Office Stapler!
+      ctx.fillStyle = 'rgba(255, 96, 80, 0.88)';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.fillRect(42, -104, 28, 12);
+      ctx.strokeRect(42, -104, 28, 12);
+    } else {
+      // Glowing Spectral Clipboard / Coffee Tray!
+      ctx.fillStyle = 'rgba(165, 245, 255, 0.92)';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.fillRect(44, -114, 18, 28);
+      ctx.strokeRect(44, -114, 18, 28);
+      ctx.fillStyle = '#ffd275';
+      ctx.fillRect(48, -118, 10, 5);
+    }
+
+    ctx.restore();
+  }
+
+  _drawGhostAttacks(ctx, engine) {
+    const t = engine.elapsed;
+    for (const g of engine.ghostAttacks) {
+      const alpha = Math.min(1, (g.life / g.maxLife) * 1.6);
+      if (g.type === 'hrslam') {
+        // Two ghost coworkers double-slamming giant spectral briefcases!
+        this._drawGhostCoworkerSprite(ctx, g.x - g.facing * 26, g.y - 6, g.facing, 1.05, alpha * 0.78, 'briefcase', t);
+        this._drawGhostCoworkerSprite(ctx, g.x + g.facing * 16, g.y, g.facing, 1.18, alpha, 'briefcase', t + 0.8);
+      } else {
+        this._drawGhostCoworkerSprite(ctx, g.x, g.y, g.facing, 1.0, alpha, 'clipboard', t);
+      }
+    }
+  }
+
+  // --- THE JERM ULTIMATE CUTSCENE: GIANT POWERPOINT PRESENTATION BACKDROP ---
+  _drawBossCutsceneBackdrop(ctx, engine) {
+    const cs = engine.cutscene;
+    if (!cs) return;
+    const t = engine.elapsed;
+
+    ctx.save();
+    // Dramatic darkened boardroom atmosphere over the arena
+    ctx.fillStyle = 'rgba(7, 9, 15, 0.8)';
+    ctx.fillRect(0, 0, STAGE_W, STAGE_H);
+
+    // Giant Pull-Down PowerPoint Projection Screen centered behind the fighters!
+    const sx = 240;
+    const sy = 112;
+    const sw = 800;
+    const sh = 370;
+
+    // Subtle projector glow cone
+    const projGlow = ctx.createRadialGradient(640, 290, 60, 640, 290, 480);
+    projGlow.addColorStop(0, 'rgba(210, 238, 255, 0.25)');
+    projGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = projGlow;
+    ctx.fillRect(0, 0, STAGE_W, STAGE_H);
+
+    // Metallic Top Projector Roller Housing
+    ctx.fillStyle = '#2d3138';
+    ctx.strokeStyle = '#ffd275';
+    ctx.lineWidth = 2.5;
+    ctx.fillRect(sx - 18, sy - 16, sw + 36, 18);
+    ctx.strokeRect(sx - 18, sy - 16, sw + 36, 18);
+
+    // Crisp Illuminated Slide Canvas
+    ctx.fillStyle = '#f4f6fa';
+    ctx.fillRect(sx, sy, sw, sh);
+    ctx.strokeStyle = '#1b2230';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(sx, sy, sw, sh);
+
+    // Corporate PowerPoint Top Header Bar
+    ctx.fillStyle = '#b8252a';
+    ctx.fillRect(sx, sy, sw, 58);
+    ctx.fillStyle = '#ffd275';
+    ctx.fillRect(sx, sy + 58, sw, 6);
+
+    ctx.font = '800 13px "Barlow Condensed", sans-serif';
+    ctx.fillStyle = '#ffe5ad';
+    ctx.textAlign = 'right';
+    ctx.fillText(`THE JERM ENTERPRISES · SLIDE ${cs.slideIndex + 1} / 4`, sx + sw - 22, sy + 26);
+
+    ctx.textAlign = 'left';
+    ctx.font = '900 30px "Cinzel", serif';
+    ctx.fillStyle = '#ffffff';
+
+    if (cs.slideIndex === 0) {
+      // SLIDE 1: Q4 SYNERGY MATRIX (Bar chart skyrocketing!)
+      ctx.fillText('Q4 SYNERGY MATRIX', sx + 26, sy + 40);
+      const bars = [
+        { lbl: 'Q1', h: 65, col: '#4a6482' },
+        { lbl: 'Q2', h: 108, col: '#3a7ca5' },
+        { lbl: 'Q3', h: 162, col: '#e87a24' },
+        { lbl: 'Q4 (NOW)', h: 235, col: '#c9241e' },
+      ];
+      bars.forEach((b, idx) => {
+        const bx = sx + 95 + idx * 155;
+        const by = sy + sh - 46 - b.h;
+        ctx.fillStyle = b.col;
+        ctx.fillRect(bx, by, 84, b.h);
+        ctx.fillStyle = '#1a1f2b';
+        ctx.font = '800 18px "Barlow Condensed", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(b.lbl, bx + 42, sy + sh - 22);
+      });
+      // Red Ascending Trend Arrow
+      ctx.strokeStyle = '#c9241e';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(sx + 110, sy + sh - 120);
+      ctx.lineTo(sx + 610, sy + 100);
+      ctx.stroke();
+      ctx.fillStyle = '#c9241e';
+      ctx.font = '900 28px "Barlow Condensed", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('KPI OUTPUT: +9000%', sx + 70, sy + 115);
+    } else if (cs.slideIndex === 1) {
+      // SLIDE 2: MANDATORY OVERTIME (Giant Pie Chart!)
+      ctx.fillText('MANDATORY OVERTIME', sx + 26, sy + 40);
+      const cx = sx + 250;
+      const cy = sy + 225;
+      // 97% Crimson WORK slice
+      ctx.fillStyle = '#c9241e';
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, 118, 0.25, Math.PI * 2);
+      ctx.closePath();
+      ctx.fill();
+      // 3% Tiny Blue SLEEP slice
+      ctx.fillStyle = '#3ec5e8';
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, 118, 0, 0.25);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#181c26';
+      ctx.font = '900 26px "Barlow Condensed", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('■ 98% MANDATORY WORK', sx + 420, sy + 178);
+      ctx.fillStyle = '#2588a8';
+      ctx.fillText('■ 2% BLINKING', sx + 420, sy + 222);
+      ctx.fillStyle = '#b8252a';
+      ctx.font = '900 32px "Barlow Condensed", sans-serif';
+      ctx.fillText('PTO REQUEST: DENIED!', sx + 420, sy + 286);
+    } else if (cs.slideIndex === 2) {
+      // SLIDE 3: PER MY LAST EMAIL (Corporate Bullet Points!)
+      ctx.fillText('PER MY LAST EMAIL...', sx + 26, sy + 40);
+      const bullets = [
+        '• CIRCLE BACK ON YOUR HEALTH BAR',
+        '• LEVERAGE 30-HIT COWORKER SYNERGY',
+        '• ZERO TOLERANCE FOR COFFEE SPILLS',
+        '• IMMEDIATE ACTION ITEM: K.O.',
+      ];
+      ctx.font = '800 28px "Barlow Condensed", sans-serif';
+      bullets.forEach((line, idx) => {
+        ctx.fillStyle = idx === 3 ? '#c9241e' : '#181f2c';
+        ctx.fillText(line, sx + 56, sy + 132 + idx * 58);
+      });
+    } else {
+      // SLIDE 4: PERFORMANCE REVIEW -> TERMINATED!
+      ctx.fillText('FINAL PERFORMANCE REVIEW', sx + 26, sy + 40);
+      ctx.fillStyle = '#252c3b';
+      ctx.font = '700 24px "Barlow Condensed", sans-serif';
+      ctx.fillText('CANDIDATE STATUS: COMPLETELY OUTCLASSED', sx + 48, sy + 122);
+      ctx.fillText('BOSS VERDICT: ENJOY THIS COFFEE SIP', sx + 48, sy + 160);
+
+      // Massive Angled Crimson TERMINATED Stamp!
+      ctx.save();
+      ctx.translate(sx + sw / 2, sy + 258);
+      ctx.rotate(-0.11);
+      ctx.strokeStyle = '#c9241e';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(-235, -48, 470, 96);
+      ctx.fillStyle = 'rgba(201, 36, 30, 0.12)';
+      ctx.fillRect(-235, -48, 470, 96);
+      ctx.font = '900 66px "Cinzel", serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#c9241e';
+      ctx.fillText('TERMINATED', 0, 4);
+      ctx.restore();
+    }
+
+    // Animated Red Laser Pointer Dot zipping across the PowerPoint Slide!
+    const lx = sx + 400 + Math.cos(t * 7.5) * 240;
+    const ly = sy + 225 + Math.sin(t * 9.5) * 95;
+    const laserGlow = ctx.createRadialGradient(lx, ly, 2, lx, ly, 16);
+    laserGlow.addColorStop(0, '#ffffff');
+    laserGlow.addColorStop(0.35, '#ff2e2e');
+    laserGlow.addColorStop(1, 'rgba(255, 0, 0, 0)');
+    ctx.fillStyle = laserGlow;
+    ctx.beginPath();
+    ctx.arc(lx, ly, 16, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  // --- THE JERM ULTIMATE CUTSCENE FOREGROUND (30-Hit Spectral Flurry + Coffee Sip Spotlight) ---
+  _drawBossCutsceneForeground(ctx, engine) {
+    const cs = engine.cutscene;
+    if (!cs) return;
+    const t = engine.elapsed;
+    const attacker = engine.fighters[cs.attackerSlot];
+
+    // 1. Rapid Spectral Coworker Ghosts slashing through the opponent during the 30-hit combo!
+    for (const gf of cs.ghostFlashes) {
+      const alpha = Math.min(1, (gf.life / gf.maxLife) * 1.4);
+      this._drawGhostCoworkerSprite(ctx, gf.x, gf.y + 88, gf.facing, 0.96, alpha, gf.prop, t);
+    }
+
+    // 2. Giant Arcade Boss Ultimate Combo Counter (1 -> 30 HITS!)
+    if (cs.hitsLanded > 0) {
+      ctx.save();
+      const pulse = 1 + Math.sin(t * 28) * 0.05;
+      ctx.translate(640, 560);
+      ctx.scale(pulse, pulse);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '900 54px "Cinzel", serif';
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = '#090707';
+      const label = cs.hitsLanded >= 30 ? '30-HIT SYNERGY KOMBO!' : `${cs.hitsLanded} HITS!`;
+      ctx.strokeText(label, 0, 0);
+      ctx.fillStyle = cs.hitsLanded >= 30 ? '#ff5442' : '#ffd275';
+      ctx.fillText(label, 0, 0);
+      ctx.restore();
+    }
+
+    // 3. Dramatic Golden Spotlight on The Jerm during his Coffee Sip Instant-KO Finale!
+    if (cs.stage === 'sip') {
+      ctx.save();
+      const spot = ctx.createRadialGradient(attacker.x, attacker.y - 115, 24, attacker.x, attacker.y - 115, 195);
+      spot.addColorStop(0, 'rgba(255, 226, 150, 0.28)');
+      spot.addColorStop(0.6, 'rgba(255, 174, 66, 0.12)');
+      spot.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = spot;
+      ctx.beginPath();
+      ctx.arc(attacker.x, attacker.y - 115, 195, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
   }
 
@@ -2864,6 +3497,9 @@ export class KombatRenderer {
       if (f.isHoning) mColor = '#ffe08a';
       else if (f.isBladeDulled) mColor = Math.floor(time * 7) % 2 === 0 ? '#e03c31' : '#7a6558';
       else mColor = '#f0a63a';
+    } else if (f.def.meterType === 'boss') {
+      if (f.isBossReady) mColor = Math.floor(time * 9) % 2 === 0 ? '#ffd275' : '#e03c31';
+      else mColor = '#c9332b';
     } else if (f.meter >= 50) {
       mColor = '#55dcff';
     }
@@ -2934,6 +3570,14 @@ export class KombatRenderer {
         label = `⚔ BLADE EDGE ${Math.round(f.meter)}% — FLAME WAVE READY [T]`;
         labelColor = '#f2c882';
       }
+    } else if (f.def.meterType === 'boss') {
+      if (f.isBossReady) {
+        label = `★ BOSS POWER 100% — PRESS [T] POWERPOINT INSTANT K.O.!`;
+        labelColor = '#ffd275';
+      } else {
+        label = `☕ BOSS POWER ${Math.round(f.meter)}% — [R] SIP COFFEE`;
+        labelColor = '#f2c882';
+      }
     } else if (f.meter >= 50) {
       label = `MOMENTUM ${Math.round(f.meter)}% — EX SPECIAL READY`;
     }
@@ -2944,6 +3588,7 @@ export class KombatRenderer {
   }
 
   _drawComboCallouts(ctx, engine) {
+    if (engine.cutscene && engine.cutscene.active) return;
     engine.fighters.forEach((f, idx) => {
       if (f.comboCount >= 2 && f.comboDisplayTimer > 0) {
         const isLeft = idx === 0;

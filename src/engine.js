@@ -35,7 +35,9 @@ export class FighterInstance {
       fighterDef.meterType === 'lycan' ||
       fighterDef.meterType === 'blade'
         ? 100
-        : 30;
+        : fighterDef.meterType === 'boss'
+          ? 65
+          : 30;
     this.maxMeter = 100;
     this.surgeTimer = 0; // Ken overdrive buff after insulin recharge
     this.lowBeepTimer = 0;
@@ -56,7 +58,11 @@ export class FighterInstance {
     this.flameWavesFired = 0;
     this.hammerAudioTimer = 0;
 
-    this.state = 'idle'; // idle, walk, crouch, jump, attack, hitstun, blockstun, knockdown, vault, recharge, recover, warmup, raincash, hone, ko, victory
+    // The Jerm OP Boss stats
+    this.coffeeSips = 0;
+    this.bossKOs = 0;
+
+    this.state = 'idle'; // idle, walk, crouch, jump, attack, hitstun, blockstun, knockdown, vault, recharge, recover, warmup, raincash, hone, coffeesip, ultimatesip, ko, victory
     this.stateTimer = 0;
     this.animTime = 0;
 
@@ -114,6 +120,10 @@ export class FighterInstance {
     return this.def.meterType === 'blade' && this.meter <= 12;
   }
 
+  get isBossReady() {
+    return this.def.meterType === 'boss' && this.meter >= 100;
+  }
+
   get isNearHeater() {
     return (
       Math.abs(this.x - HEATER_LEFT_X) <= HEATER_RANGE ||
@@ -153,7 +163,7 @@ export class FighterInstance {
   getActiveHitbox() {
     if (this.state !== 'attack' || !this.currentMove) return null;
     const m = this.currentMove;
-    if (m.isShoeThrow || m.isFlameWave) return null; // Uses projectile collision
+    if (m.isShoeThrow || m.isFlameWave || m.isGhostStampede || m.isBossUltimate) return null; // Uses projectile or cutscene collision
     if (this.moveElapsed < m.startup || this.moveElapsed > m.startup + m.active) return null;
 
     let range = this.moveIsEx ? m.range * 1.15 : m.range;
@@ -186,7 +196,9 @@ export class FighterInstance {
       this.def.meterType === 'lycan' ||
       this.def.meterType === 'blade'
         ? 100
-        : 30;
+        : this.def.meterType === 'boss'
+          ? 65
+          : 30;
     this.surgeTimer = 0;
     this.lowBeepTimer = 0;
     this.shoes = this.maxShoes;
@@ -244,6 +256,8 @@ export class KombatEngine {
     this.shockwaves = [];
     this.callouts = [];
     this.projectiles = [];
+    this.ghostAttacks = [];
+    this.cutscene = null;
     this.droppedShoes = [];
     this.cashBills = [];
     this.streamMoneySigns = [];
@@ -309,6 +323,8 @@ export class KombatEngine {
     this.shockwaves = [];
     this.callouts = [];
     this.projectiles = [];
+    this.ghostAttacks = [];
+    this.cutscene = null;
     this.droppedShoes = [];
     this.cashBills = [];
     this.streamMoneySigns = [];
@@ -341,6 +357,8 @@ export class KombatEngine {
     this.shockwaves = [];
     this.callouts = [];
     this.projectiles = [];
+    this.ghostAttacks = [];
+    this.cutscene = null;
     this.droppedShoes = [];
     this.cashBills = [];
     this.streamMoneySigns = [];
@@ -404,6 +422,7 @@ export class KombatEngine {
     this.elapsed += dt;
     this._updateEmbers(dt);
     this._updateCashAndStream(dt);
+    this._updateGhostAttacks(dt);
 
     if (this.shakeTime > 0) {
       this.shakeTime = Math.max(0, this.shakeTime - dt);
@@ -412,6 +431,13 @@ export class KombatEngine {
 
     if (this.banner.timer > 0) {
       this.banner.timer = Math.max(0, this.banner.timer - dt);
+    }
+
+    // THE JERM Boss Ultimate PowerPoint Cutscene!
+    if (this.cutscene && this.cutscene.active) {
+      this._updateParticles(dt);
+      this._updateBossCutscene(dt);
+      return;
     }
 
     // Slow motion on KO finish
@@ -853,13 +879,50 @@ export class KombatEngine {
       return;
     }
 
+    // THE JERM Executive Coffee Sip (smug sip charges +40 Boss Power & heals +50 HP!)
+    if (f.state === 'coffeesip') {
+      f.stateTimer += dt;
+      f.vx *= Math.pow(0.02, dt);
+      this._applyPhysics(f, dt);
+      if (Math.random() < 0.45) {
+        this.particles.push({
+          x: f.x + f.facing * 20 + (Math.random() - 0.5) * 16,
+          y: f.y - 138,
+          vx: (Math.random() - 0.5) * 18,
+          vy: -65 - Math.random() * 45,
+          size: 3.2,
+          color: '#ffe296',
+          life: 0.35,
+          maxLife: 0.35,
+          gravity: -35,
+        });
+      }
+      if (f.stateTimer >= 0.58) {
+        f.meter = Math.min(f.maxMeter, f.meter + 40);
+        f.hp = Math.min(f.maxHp, f.hp + 50);
+        f.coffeeSips += 1;
+        f.state = 'idle';
+        f.stateTimer = 0;
+        f.flashColor = '#ffd275';
+        f.flashTimer = 0.22;
+        this.spawnShockwave(f.x, f.y - 110, '#ffd275', 110, 4);
+        this.spawnCallout(
+          f.x,
+          f.y - 200,
+          f.meter >= 100 ? '*SIP* ULTIMATE READY [T]!' : '*SIP* +40 BOSS POWER',
+          '#ffd275'
+        );
+      }
+      return;
+    }
+
     // Attack Execution
     if (f.state === 'attack' && f.currentMove) {
       const m = f.currentMove;
       const prevElapsed = f.moveElapsed;
       f.moveElapsed += dt;
 
-      // Apply launch velocity / projectile / sonic cry / wolf howl / flame wave right as active frames begin
+      // Apply launch velocity / projectile / sonic cry / wolf howl / flame wave / coworker ghosts right as active frames begin
       if (prevElapsed < m.startup && f.moveElapsed >= m.startup) {
         if (m.launchVelX && !f.isWeakNerdy) f.vx = f.facing * m.launchVelX;
         if (m.launchVelY && !f.isWeakNerdy) f.vy = m.launchVelY;
@@ -876,6 +939,13 @@ export class KombatEngine {
           this._spawnShoeProjectile(f, m);
         } else if (m.isFlameWave) {
           this._spawnFlameWaveProjectile(f, m);
+        } else if (m.isGhostSummon) {
+          this._spawnGhostCoworkerAttack(f, m);
+        } else if (m.isGhostStampede) {
+          this._spawnGhostStampedeProjectile(f, m);
+        } else if (m.isBossUltimate) {
+          this._startBossCutscene(f, opp);
+          return;
         } else if (m.isSword) {
           audio.playSwordSlash(m.heavy);
         } else if (m.isWolfSpecial) {
@@ -947,7 +1017,7 @@ export class KombatEngine {
 
     // Neutral / Jump / Crouch / Walk — Accept Player Actions
     if (this.phase === 'active') {
-      // Signature Tech / Recharge / Recover / Rain Cash / Hone Blade
+      // Signature Tech / Recharge / Recover / Rain Cash / Hone Blade / Coffee Sip
       if (inp.tech && f.techCooldown <= 0 && f.grounded) {
         if (f.id === 'voss') {
           this._startVossVault(f, inp);
@@ -966,6 +1036,10 @@ export class KombatEngine {
         }
         if (f.id === 'givan') {
           if (this._startGivAnHone(f)) return;
+        }
+        if (f.id === 'thejerm') {
+          this._startJermCoffeeSip(f);
+          return;
         }
       }
 
@@ -1138,6 +1212,259 @@ export class KombatEngine {
     });
   }
 
+  _spawnGhostCoworkerAttack(f, m) {
+    audio.playGhostSummon(m.heavy);
+    const isHeavy = m.ghostType === 'hrslam';
+    this.ghostAttacks.push({
+      type: m.ghostType || 'intern',
+      x: f.x + f.facing * (isHeavy ? 148 : 118),
+      y: FLOOR_Y,
+      facing: f.facing,
+      vx: f.facing * (isHeavy ? 260 : 390),
+      life: isHeavy ? 0.44 : 0.34,
+      maxLife: isHeavy ? 0.44 : 0.34,
+    });
+    this.spawnSparks(f.x + f.facing * 85, f.y - 105, '#7deeff', isHeavy ? 18 : 10, 260);
+    if (isHeavy) {
+      this.spawnShockwave(f.x + f.facing * 175, FLOOR_Y - 12, '#7deeff', 130, 5);
+      this.triggerShake(8, 0.16);
+    }
+  }
+
+  _spawnGhostStampedeProjectile(f, m) {
+    audio.playGhostSummon(true);
+    this.triggerShake(10, 0.22);
+    this.spawnShockwave(f.x + f.facing * 80, f.y - 95, '#7deeff', 145, 6);
+    this.spawnCallout(f.x, f.y - 205, 'ALL-HANDS STAMPEDE!', '#7deeff');
+    this.projectiles.push({
+      type: 'ghostsquad',
+      ownerSlot: f.slot,
+      x: f.x + f.facing * 95,
+      y: FLOOR_Y - 78,
+      vx: f.facing * 690,
+      vy: 0,
+      rot: 0,
+      spin: 0,
+      facing: f.facing,
+      move: m,
+      life: 1.85,
+      hasHit: false,
+    });
+  }
+
+  _updateGhostAttacks(dt) {
+    for (let i = this.ghostAttacks.length - 1; i >= 0; i--) {
+      const g = this.ghostAttacks[i];
+      g.x += g.vx * dt;
+      g.vx *= Math.pow(0.08, dt);
+      g.life -= dt;
+      if (Math.random() < 0.45) {
+        this.particles.push({
+          x: g.x + (Math.random() - 0.5) * 44,
+          y: g.y - 40 - Math.random() * 90,
+          vx: -g.facing * (30 + Math.random() * 60),
+          vy: -30 - Math.random() * 40,
+          size: 3,
+          color: '#7deeff',
+          life: 0.26,
+          maxLife: 0.26,
+          gravity: -20,
+        });
+      }
+      if (g.life <= 0) this.ghostAttacks.splice(i, 1);
+    }
+  }
+
+  _startJermCoffeeSip(f) {
+    f.state = 'coffeesip';
+    f.stateTimer = 0;
+    f.vx = 0;
+    f.techCooldown = 0.9;
+    audio.playCoffeeSip();
+    this.spawnCallout(f.x, f.y - 200, 'TAKING A SIP...', '#ffe296');
+  }
+
+  _startBossCutscene(attacker, defender) {
+    attacker.meter = 0;
+    attacker.currentMove = null;
+    attacker.currentMoveKey = null;
+    attacker.state = 'idle';
+    attacker.vx = 0;
+    attacker.vy = 0;
+
+    defender.currentMove = null;
+    defender.currentMoveKey = null;
+    defender.state = 'hitstun';
+    defender.stateTimer = 5.0;
+    defender.vx = 0;
+    defender.vy = 0;
+
+    // Position dramatically for the PowerPoint Cutscene!
+    const fromLeft = attacker.x <= defender.x;
+    attacker.x = fromLeft ? 280 : 1000;
+    attacker.y = FLOOR_Y;
+    attacker.facing = fromLeft ? 1 : -1;
+
+    defender.x = fromLeft ? 835 : 445;
+    defender.y = FLOOR_Y - 26;
+    defender.facing = -attacker.facing;
+
+    this.projectiles = [];
+    this.ghostAttacks = [];
+    this.cutscene = {
+      active: true,
+      attackerSlot: attacker.slot,
+      defenderSlot: defender.slot,
+      stage: 'intro', // intro -> flurry -> sip
+      timer: 0,
+      hitsLanded: 0,
+      nextHitTime: 0.65,
+      slideIndex: 0,
+      sipPlayed: false,
+      ghostFlashes: [],
+    };
+
+    audio.playBossCutsceneStart();
+    this.triggerShake(14, 0.35);
+    this.spawnShockwave(attacker.x, attacker.y - 110, '#ffd275', 240, 8);
+    this.spawnCallout(attacker.x, attacker.y - 210, 'MANDATORY MEETING!', '#ffd275');
+  }
+
+  _updateBossCutscene(dt) {
+    const cs = this.cutscene;
+    if (!cs || !cs.active) return;
+
+    const attacker = this.fighters[cs.attackerSlot];
+    const defender = this.fighters[cs.defenderSlot];
+    cs.timer += dt;
+    attacker.animTime += dt;
+    defender.animTime += dt;
+    attacker.displayHp += (attacker.hp - attacker.displayHp) * Math.min(1, dt * 8);
+    defender.displayHp += (defender.hp - defender.displayHp) * Math.min(1, dt * 10);
+    if (defender.flashTimer > 0) defender.flashTimer = Math.max(0, defender.flashTimer - dt);
+    if (attacker.flashTimer > 0) attacker.flashTimer = Math.max(0, attacker.flashTimer - dt);
+
+    // Update ghost flurry strike flashes
+    for (let i = cs.ghostFlashes.length - 1; i >= 0; i--) {
+      const gf = cs.ghostFlashes[i];
+      gf.life -= dt;
+      gf.x += gf.vx * dt;
+      gf.y += gf.vy * dt;
+      if (gf.life <= 0) cs.ghostFlashes.splice(i, 1);
+    }
+
+    // STAGE 1: Dramatic Intro (0 -> 0.65s)
+    if (cs.timer < 0.65) {
+      cs.stage = 'intro';
+      defender.y = FLOOR_Y - 26 - Math.sin((cs.timer / 0.65) * Math.PI) * 18;
+      return;
+    }
+
+    // STAGE 2: 30-Hit Rapid PowerPoint Coworker Ghost Combo! (0.65s -> ~2.95s)
+    if (cs.hitsLanded < 30) {
+      cs.stage = 'flurry';
+      defender.state = 'hitstun';
+      defender.y = FLOOR_Y - 48 + Math.sin(cs.timer * 38) * 10;
+
+      while (cs.hitsLanded < 30 && cs.timer >= cs.nextHitTime) {
+        cs.hitsLanded += 1;
+        cs.nextHitTime += 0.076;
+
+        // Advance PowerPoint Slides every 7-8 hits!
+        const newSlide = cs.hitsLanded >= 23 ? 3 : cs.hitsLanded >= 16 ? 2 : cs.hitsLanded >= 8 ? 1 : 0;
+        if (newSlide !== cs.slideIndex) {
+          cs.slideIndex = newSlide;
+          audio.playSlideClick();
+        }
+
+        // Visual combo damage (keeps defender at min 1 HP so Coffee Sip lands the true Instant K.O.!)
+        const hitDmg = Math.max(1, Math.floor(defender.maxHp * 0.025));
+        const actualDmg = Math.max(0, Math.min(defender.hp - 1, hitDmg));
+        defender.hp = Math.max(1, defender.hp - actualDmg);
+        attacker.damageDealt += actualDmg;
+
+        attacker.comboCount = cs.hitsLanded;
+        attacker.comboDisplayTimer = 2.4;
+        attacker.maxComboLanded = Math.max(attacker.maxComboLanded, cs.hitsLanded);
+
+        defender.flashColor = cs.hitsLanded % 2 === 0 ? '#7deeff' : '#ffd275';
+        defender.flashTimer = 0.08;
+
+        audio.playComboFlurryHit(cs.hitsLanded);
+        this.triggerShake(cs.hitsLanded === 30 ? 14 : 6, 0.09);
+
+        // Spawn a spectral coworker ghost zipping right through the stunned opponent!
+        const ang = (cs.hitsLanded * 2.35) % (Math.PI * 2);
+        const startDist = 115;
+        cs.ghostFlashes.push({
+          x: defender.x + Math.cos(ang) * startDist,
+          y: defender.y - 75 + Math.sin(ang) * 75,
+          vx: -Math.cos(ang) * 680,
+          vy: -Math.sin(ang) * 420,
+          facing: Math.cos(ang) >= 0 ? -1 : 1,
+          prop: cs.hitsLanded % 3 === 0 ? 'briefcase' : cs.hitsLanded % 3 === 1 ? 'clipboard' : 'stapler',
+          life: 0.24,
+          maxLife: 0.24,
+        });
+
+        this.spawnSparks(
+          defender.x + (Math.random() - 0.5) * 44,
+          defender.y - 88 + (Math.random() - 0.5) * 54,
+          cs.hitsLanded % 2 === 0 ? '#7deeff' : '#ffd275',
+          cs.hitsLanded === 30 ? 28 : 8,
+          cs.hitsLanded === 30 ? 520 : 320
+        );
+        if (cs.hitsLanded % 5 === 0 || cs.hitsLanded === 30) {
+          this.spawnShockwave(defender.x, defender.y - 85, cs.hitsLanded === 30 ? '#ff6242' : '#7deeff', 145, 6);
+        }
+      }
+      return;
+    }
+
+    // STAGE 3: Calm Coffee Sip Finale -> INSTANT K.O.!
+    cs.stage = 'sip';
+    cs.slideIndex = 3; // Lock on "PERFORMANCE REVIEW: TERMINATED"
+    attacker.state = 'ultimatesip';
+    defender.state = 'hitstun';
+    defender.y = FLOOR_Y - 38;
+
+    const sipElapsed = cs.timer - 2.95;
+    if (!cs.sipPlayed && sipElapsed >= 0.25) {
+      cs.sipPlayed = true;
+      attacker.coffeeSips += 1;
+      audio.playCoffeeSip();
+      this.spawnCallout(attacker.x, attacker.y - 210, '*SIP*', '#ffe296');
+      for (let i = 0; i < 12; i++) {
+        this.particles.push({
+          x: attacker.x + attacker.facing * 20 + (Math.random() - 0.5) * 18,
+          y: attacker.y - 144,
+          vx: (Math.random() - 0.5) * 24,
+          vy: -70 - Math.random() * 55,
+          size: 3.5,
+          color: '#fff2c2',
+          life: 0.55,
+          maxLife: 0.55,
+          gravity: -25,
+        });
+      }
+    }
+
+    // Instant K.O. the moment he finishes the sip!
+    if (sipElapsed >= 1.15) {
+      const remaining = defender.hp;
+      defender.hp = 0;
+      attacker.damageDealt += remaining;
+      attacker.bossKOs += 1;
+      attacker.state = 'victory';
+      this.spawnShockwave(defender.x, defender.y - 80, '#e03c31', 280, 10);
+      this.spawnShockwave(defender.x, defender.y - 80, '#ffd275', 210, 7);
+      this.spawnSparks(defender.x, defender.y - 85, '#ffd275', 40, 560);
+      this.spawnCallout(defender.x, defender.y - 165, 'TERMINATED — INSTANT K.O.!', '#ff5640');
+      this.cutscene = null;
+      this._finishRoundByKO();
+    }
+  }
+
   _updateProjectiles(dt) {
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const p = this.projectiles[i];
@@ -1146,10 +1473,12 @@ export class KombatEngine {
       p.y += p.vy * dt;
 
       const isFlame = p.type === 'flamewave';
-      if (!isFlame) {
+      const isGhostSquad = p.type === 'ghostsquad';
+      const isShoe = p.type === 'shoe';
+      if (isShoe) {
         p.vy += 460 * dt;
         p.rot += p.spin * dt;
-      } else if (Math.random() < 0.75) {
+      } else if (isFlame && Math.random() < 0.75) {
         this.particles.push({
           x: p.x + (Math.random() - 0.5) * 44,
           y: p.y + (Math.random() - 0.5) * 68,
@@ -1161,6 +1490,18 @@ export class KombatEngine {
           maxLife: 0.28,
           gravity: -40,
         });
+      } else if (isGhostSquad && Math.random() < 0.75) {
+        this.particles.push({
+          x: p.x + (Math.random() - 0.5) * 65,
+          y: p.y + (Math.random() - 0.5) * 76,
+          vx: -Math.sign(p.vx) * (50 + Math.random() * 80),
+          vy: -30 - Math.random() * 50,
+          size: 3.5 + Math.random() * 3.5,
+          color: Math.random() < 0.5 ? '#7deeff' : '#d6fbff',
+          life: 0.3,
+          maxLife: 0.3,
+          gravity: -20,
+        });
       }
 
       const attacker = this.fighters[p.ownerSlot];
@@ -1168,12 +1509,14 @@ export class KombatEngine {
 
       const projBox = isFlame
         ? { x: p.x - 46, y: p.y - 54, w: 92, h: 108 }
-        : { x: p.x - 20, y: p.y - 14, w: 40, h: 28 };
+        : isGhostSquad
+          ? { x: p.x - 56, y: p.y - 60, w: 112, h: 120 }
+          : { x: p.x - 20, y: p.y - 14, w: 40, h: 28 };
 
       if (!p.hasHit && defender.state !== 'ko' && defender.invulnTimer <= 0 && rectsOverlap(projBox, defender.hurtbox)) {
         p.hasHit = true;
         this._applyProjectileHit(attacker, defender, p);
-        if (!isFlame) {
+        if (isShoe) {
           // Shoe bounces off and lands on arena floor for recovery!
           this.droppedShoes.push({
             ownerSlot: p.ownerSlot,
@@ -1191,8 +1534,8 @@ export class KombatEngine {
       }
 
       // Hit wall or floor
-      if (p.x <= WALL_LEFT || p.x >= WALL_RIGHT || (!isFlame && p.y >= FLOOR_Y - 6) || p.life <= 0) {
-        if (!isFlame) {
+      if (p.x <= WALL_LEFT || p.x >= WALL_RIGHT || (isShoe && p.y >= FLOOR_Y - 6) || p.life <= 0) {
+        if (isShoe) {
           this.droppedShoes.push({
             ownerSlot: p.ownerSlot,
             x: Math.max(WALL_LEFT + 18, Math.min(WALL_RIGHT - 18, p.x)),
@@ -1205,7 +1548,7 @@ export class KombatEngine {
           });
           this.spawnSparks(p.x, Math.min(FLOOR_Y - 4, p.y), '#d6a452', 6, 160);
         } else {
-          this.spawnSparks(p.x, p.y, '#ff8e2b', 18, 320);
+          this.spawnSparks(p.x, p.y, isGhostSquad ? '#7deeff' : '#ff8e2b', 18, 320);
         }
         this.projectiles.splice(i, 1);
       }
@@ -1245,6 +1588,7 @@ export class KombatEngine {
   _applyProjectileHit(attacker, defender, p) {
     const m = p.move;
     const isFlame = p.type === 'flamewave';
+    const isGhostSquad = p.type === 'ghostsquad';
     const hitDir = Math.sign(p.vx) || attacker.facing;
     const isHoldingBack =
       defender.state === 'walk' &&
@@ -1256,6 +1600,7 @@ export class KombatEngine {
       defender.state !== 'recharge' &&
       defender.state !== 'warmup' &&
       defender.state !== 'hone' &&
+      defender.state !== 'coffeesip' &&
       defender.state !== 'raincash';
 
     if (canBlock) {
@@ -1266,8 +1611,11 @@ export class KombatEngine {
       if (defender.def.meterType === 'momentum') {
         defender.meter = Math.min(defender.maxMeter, defender.meter + 8);
       }
+      if (isGhostSquad && attacker.def.meterType === 'boss') {
+        attacker.meter = Math.min(attacker.maxMeter, attacker.meter + 12);
+      }
       audio.playBlock();
-      this.spawnSparks(p.x, p.y, isFlame ? '#ffad42' : '#d9ecff', 14, 290);
+      this.spawnSparks(p.x, p.y, isFlame ? '#ffad42' : isGhostSquad ? '#7deeff' : '#d9ecff', 14, 290);
       this.spawnCallout(p.x, p.y - 36, 'BLOCKED', '#b8d7f0');
       this.hitstop = 0.04;
       return;
@@ -1276,17 +1624,25 @@ export class KombatEngine {
     const dmg = Math.round(m.damage);
     defender.hp = Math.max(0, defender.hp - dmg);
     attacker.damageDealt += dmg;
+    if (isGhostSquad && attacker.def.meterType === 'boss' && m.meterGain) {
+      attacker.meter = Math.min(attacker.maxMeter, attacker.meter + m.meterGain);
+    }
     attacker.comboCount += 1;
     attacker.comboDisplayTimer = 1.45;
     attacker.maxComboLanded = Math.max(attacker.maxComboLanded, attacker.comboCount);
 
     audio.playHit(true);
-    const fxColor = isFlame ? '#ff7a24' : '#f0b865';
-    this.spawnSparks(p.x, p.y, fxColor, isFlame ? 28 : 18, isFlame ? 490 : 420);
-    this.spawnShockwave(p.x, p.y, fxColor, isFlame ? 145 : 80, isFlame ? 7 : 4);
-    this.spawnCallout(p.x, p.y - 42, isFlame ? 'BLAZING IMPACT!' : 'SHOE SMACK!', fxColor);
-    this.hitstop = isFlame ? 0.1 : 0.065;
-    this.triggerShake(isFlame ? 14 : 8, isFlame ? 0.25 : 0.16);
+    const fxColor = isFlame ? '#ff7a24' : isGhostSquad ? '#7deeff' : '#f0b865';
+    this.spawnSparks(p.x, p.y, fxColor, isFlame || isGhostSquad ? 28 : 18, isFlame || isGhostSquad ? 490 : 420);
+    this.spawnShockwave(p.x, p.y, fxColor, isFlame || isGhostSquad ? 145 : 80, isFlame || isGhostSquad ? 7 : 4);
+    this.spawnCallout(
+      p.x,
+      p.y - 42,
+      isFlame ? 'BLAZING IMPACT!' : isGhostSquad ? 'ALL-HANDS TRAMPLE!' : 'SHOE SMACK!',
+      fxColor
+    );
+    this.hitstop = isFlame || isGhostSquad ? 0.095 : 0.065;
+    this.triggerShake(isFlame || isGhostSquad ? 13 : 8, isFlame || isGhostSquad ? 0.24 : 0.16);
 
     defender.currentMove = null;
     defender.currentMoveKey = null;
@@ -1294,8 +1650,8 @@ export class KombatEngine {
     defender.flashTimer = 0.16;
     defender.vx = hitDir * m.knockbackX;
     defender.vy = m.knockbackY;
-    defender.state = isFlame ? 'knockdown' : 'hitstun';
-    defender.stateTimer = isFlame ? 0.72 : m.hitstun;
+    defender.state = isFlame || isGhostSquad ? 'knockdown' : 'hitstun';
+    defender.stateTimer = isFlame || isGhostSquad ? 0.72 : m.hitstun;
   }
 
   _startHarpeeerCashRain(f) {
@@ -1339,6 +1695,19 @@ export class KombatEngine {
         f.flashTimer = 0.25;
       }
       return false;
+    }
+
+    // Check The Jerm Boss Power Ultimate requirement
+    if (f.def.meterType === 'boss' && m.isBossUltimate) {
+      if (f.meter < 100) {
+        if (f.flashTimer <= 0) {
+          this.spawnCallout(f.x, f.y - 200, 'NEED 100% BOSS POWER — SIP COFFEE [R]!', '#ffd275');
+          audio.playLowMeterBeep();
+          f.flashColor = '#ffd275';
+          f.flashTimer = 0.26;
+        }
+        return false;
+      }
     }
 
     // Check The Giv An dulled-blade lockout on specials & Blade Edge usage
@@ -1479,7 +1848,8 @@ export class KombatEngine {
       defender.state !== 'attack' &&
       defender.state !== 'recharge' &&
       defender.state !== 'raincash' &&
-      defender.state !== 'hone';
+      defender.state !== 'hone' &&
+      defender.state !== 'coffeesip';
 
     const hitX = (hitbox.x + hitbox.w / 2 + defender.x) / 2;
     const hitY = hitbox.y + hitbox.h / 2;
@@ -1498,8 +1868,11 @@ export class KombatEngine {
       if (defender.def.meterType === 'momentum') {
         defender.meter = Math.min(defender.maxMeter, defender.meter + 8);
       }
+      if (attacker.def.meterType === 'boss' && m.meterGain) {
+        attacker.meter = Math.min(attacker.maxMeter, attacker.meter + Math.round(m.meterGain * 0.5));
+      }
       audio.playBlock();
-      this.spawnSparks(hitX, hitY, '#d9ecff', 10, 260);
+      this.spawnSparks(hitX, hitY, m.isGhostSummon ? '#7deeff' : '#d9ecff', 10, 260);
       this.spawnCallout(hitX, hitY - 40, 'BLOCKED', '#b8d7f0');
       this.hitstop = 0.035;
       return;
@@ -1517,19 +1890,23 @@ export class KombatEngine {
       defender.state === 'attack' ||
       defender.state === 'recharge' ||
       defender.state === 'raincash' ||
-      defender.state === 'hone';
+      defender.state === 'hone' ||
+      defender.state === 'coffeesip';
     if (isCounter) dmg *= 1.15;
     dmg = Math.round(dmg);
 
-    // Check Ken Armored Charge (absorbs light hit without flinching!)
-    const defenderHasArmor =
+    // Check Ken Armored Charge OR The Jerm OP Boss Poise (absorbs light hits without spilling coffee!)
+    const defenderHasKenArmor =
       defender.state === 'attack' && defender.currentMove && defender.currentMove.armored && !m.heavy;
+    const defenderHasBossPoise =
+      defender.id === 'thejerm' && !m.heavy && (defender.state === 'attack' || defender.state === 'coffeesip' || defender.state === 'idle');
+    const defenderHasArmor = defenderHasKenArmor || defenderHasBossPoise;
 
     defender.hp = Math.max(0, defender.hp - dmg);
     attacker.damageDealt += dmg;
 
-    // Gain Voss Momentum
-    if (attacker.def.meterType === 'momentum' && m.meterGain) {
+    // Gain Voss Momentum or The Jerm Boss Power
+    if ((attacker.def.meterType === 'momentum' || attacker.def.meterType === 'boss') && m.meterGain) {
       attacker.meter = Math.min(attacker.maxMeter, attacker.meter + m.meterGain);
     }
 
@@ -1540,7 +1917,7 @@ export class KombatEngine {
 
     const heavyHit = (m.heavy || attacker.moveIsEx) && !attacker.isWeakNerdy && !attacker.isBladeDulled;
     audio.playHit(heavyHit);
-    const sparkColor = attacker.moveIsEx ? '#55dcff' : heavyHit ? '#ff8b36' : '#f5d27a';
+    const sparkColor = m.isGhostSummon ? '#7deeff' : attacker.moveIsEx ? '#55dcff' : heavyHit ? '#ff8b36' : '#f5d27a';
     this.spawnSparks(hitX, hitY, sparkColor, heavyHit ? 22 : 10, heavyHit ? 460 : 240);
     if (heavyHit) {
       this.spawnShockwave(hitX, hitY, sparkColor, attacker.moveIsEx ? 125 : 88, 5);
@@ -1550,9 +1927,9 @@ export class KombatEngine {
     this.triggerShake(heavyHit ? 11 : 4, heavyHit ? 0.2 : 0.09);
 
     if (defenderHasArmor) {
-      defender.flashColor = '#f0b865';
+      defender.flashColor = '#ffd275';
       defender.flashTimer = 0.16;
-      this.spawnCallout(defender.x, defender.y - 185, 'TITAN ARMOR!', '#f0b865');
+      this.spawnCallout(defender.x, defender.y - 195, defenderHasBossPoise ? 'BOSS POISE!' : 'TITAN ARMOR!', '#ffd275');
       return;
     }
 
@@ -1562,6 +1939,8 @@ export class KombatEngine {
       this.spawnCallout(defender.x, defender.y - 175, 'DONATION INTERRUPTED!', '#e03c31');
     } else if (defender.state === 'hone') {
       this.spawnCallout(defender.x, defender.y - 185, 'HONING INTERRUPTED!', '#e03c31');
+    } else if (defender.state === 'coffeesip') {
+      this.spawnCallout(defender.x, defender.y - 195, 'SPILLED COFFEE!', '#e03c31');
     } else if (isCounter) {
       this.spawnCallout(hitX, hitY - 46, 'COUNTER!', '#ff9642');
     }
@@ -1726,6 +2105,38 @@ export class KombatEngine {
         const distRight = Math.abs(me.x - FORGE_RIGHT_X);
         if (distLeft < distRight) inp.left = true;
         else inp.right = true;
+      }
+      this.aiIntent[slot] = inp;
+      return inp;
+    }
+
+    // 1e. THE JERM OP BOSS AI: Barely moves—stands his ground, summons coworker ghosts, sips coffee, & unleashes PowerPoint Instant K.O.!
+    if (me.id === 'thejerm' && me.grounded) {
+      if (!isAttract && me.isBossReady && Math.random() < cfg.aggro * 0.55) {
+        inp.special2 = true; // Quarterly Review 30-Hit Instant K.O.!
+        this.aiIntent[slot] = inp;
+        return inp;
+      }
+      if (me.meter < 100 && dist > 280 && Math.random() < 0.38) {
+        inp.tech = true; // Smug coffee sip to charge Boss Power!
+        this.aiIntent[slot] = inp;
+        return inp;
+      }
+      const r = Math.random();
+      if (dist > 320) {
+        if (r < cfg.aggro * 0.52) inp.special1 = true; // All-Hands Stampede full-screen!
+        else if (r < 0.72) {
+          // Barely moves—only occasional slow menacing step
+          if (towardLeft) inp.left = true;
+          else inp.right = true;
+        }
+      } else if (dist > 220) {
+        if (r < cfg.aggro * 0.48) inp.heavy = true; // HR Compliance Slam!
+        else if (r < cfg.aggro * 0.78) inp.special1 = true; // All-Hands Stampede!
+      } else {
+        if (r < cfg.aggro * 0.45) inp.light = true; // Intern Ghost Rush!
+        else if (r < cfg.aggro * 0.78) inp.heavy = true; // HR Compliance Slam!
+        else inp.tech = true; // Flex coffee sip!
       }
       this.aiIntent[slot] = inp;
       return inp;

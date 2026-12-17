@@ -890,6 +890,200 @@ export const FIGHTERS = {
       </svg>
     `,
   },
+
+  thejerm: {
+    id: 'thejerm',
+    name: 'THE JERM',
+    epithet: 'THE FINAL BOSS',
+    isBoss: true,
+    style: 'OP Boss · Spectral Coworker Summoner',
+    description:
+      'A massively jacked boss with a small white beard, red hat, and sleeveless shirt who barely moves and never puts down his coffee—summoning ghost coworkers to fight for him.',
+    signatureLabel: 'BOSS POWER & POWERPOINT INSTANT K.O.',
+    signatureDesc:
+      'OP boss HP & poise. Press [R] to sip coffee & charge Boss Power—at 100%, press [T] for a 30-hit PowerPoint Cutscene + Coffee Sip INSTANT K.O.!',
+    quote: '"Per my last slide—you\'re terminated."',
+    maxHp: 1420,
+    walkSpeed: 165,
+    jumpVel: -610,
+    width: 92,
+    height: 192,
+    meterName: 'BOSS POWER',
+    meterType: 'boss',
+    meterColor: '#e03c31',
+    accentColor: '#ffd275',
+    stats: {
+      power: 100,
+      speed: 35,
+      reach: 100,
+      resilience: 100,
+    },
+    moves: {
+      light: {
+        name: 'Intern Ghost Rush',
+        startup: 0.12,
+        active: 0.16,
+        recovery: 0.16,
+        damage: 94,
+        chip: 18,
+        hitstun: 0.36,
+        blockstun: 0.2,
+        knockbackX: 215,
+        knockbackY: -75,
+        range: 245,
+        height: 82,
+        offsetY: -102,
+        heavy: false,
+        isGhostSummon: true,
+        ghostType: 'intern',
+        meterGain: 16,
+        meterCost: 0,
+      },
+      heavy: {
+        name: 'HR Compliance Slam',
+        startup: 0.2,
+        active: 0.18,
+        recovery: 0.24,
+        damage: 168,
+        chip: 32,
+        hitstun: 0.5,
+        blockstun: 0.28,
+        knockbackX: 410,
+        knockbackY: -220,
+        range: 315,
+        height: 112,
+        offsetY: -104,
+        heavy: true,
+        isGhostSummon: true,
+        ghostType: 'hrslam',
+        meterGain: 24,
+        meterCost: 0,
+      },
+      special1: {
+        name: 'All-Hands Stampede',
+        startup: 0.2,
+        active: 0.18,
+        recovery: 0.26,
+        damage: 185,
+        chip: 36,
+        hitstun: 0.54,
+        blockstun: 0.3,
+        knockbackX: 490,
+        knockbackY: -230,
+        range: 95,
+        height: 110,
+        offsetY: -98,
+        heavy: true,
+        isGhostStampede: true,
+        meterGain: 24,
+        meterCost: 0,
+      },
+      special2: {
+        name: 'Quarterly Review (30-Hit K.O.)',
+        startup: 0.22,
+        active: 0.2,
+        recovery: 0.3,
+        damage: 9999,
+        chip: 9999,
+        hitstun: 0.8,
+        blockstun: 0.4,
+        knockbackX: 600,
+        knockbackY: -320,
+        range: 760,
+        height: 160,
+        offsetY: -100,
+        heavy: true,
+        isBossUltimate: true,
+        meterGain: 0,
+        meterCost: 100,
+      },
+    },
+    portraitSvg: `
+      <svg viewBox="0 0 260 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The Jerm portrait">
+        <defs>
+          <radialGradient id="jermBg" cx="50%" cy="38%" r="72%">
+            <stop offset="0%" stop-color="#5a1815"/>
+            <stop offset="56%" stop-color="#1d1213"/>
+            <stop offset="100%" stop-color="#090708"/>
+          </radialGradient>
+          <linearGradient id="jermSkin" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#f2cab0"/>
+            <stop offset="55%" stop-color="#d49e7c"/>
+            <stop offset="100%" stop-color="#966246"/>
+          </linearGradient>
+          <linearGradient id="jermHat" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#eb342a"/>
+            <stop offset="60%" stop-color="#b81e1a"/>
+            <stop offset="100%" stop-color="#6e0e0d"/>
+          </linearGradient>
+          <linearGradient id="jermGhost" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#9af2ff" stop-opacity="0.72"/>
+            <stop offset="100%" stop-color="#38b6d9" stop-opacity="0.1"/>
+          </linearGradient>
+        </defs>
+        <rect width="260" height="260" fill="url(#jermBg)"/>
+        <!-- Boss Golden Aura Rings -->
+        <circle cx="130" cy="112" r="98" fill="none" stroke="#ffd275" stroke-width="2" opacity="0.24"/>
+        <circle cx="130" cy="112" r="118" fill="none" stroke="#e03c31" stroke-width="1.5" opacity="0.18"/>
+        <!-- Spectral Office Coworker Ghost Looming Behind Right Shoulder -->
+        <g opacity="0.88">
+          <path d="M188 184 Q188 122 214 114 Q240 122 242 184 Q230 174 222 186 Q214 174 204 186 Q196 174 188 184 Z" fill="url(#jermGhost)" stroke="#b6f8ff" stroke-width="1.6"/>
+          <circle cx="215" cy="94" r="17" fill="url(#jermGhost)" stroke="#b6f8ff" stroke-width="1.6"/>
+          <!-- Ghost Coworker Tie -->
+          <polygon points="215,116 210,144 215,152 220,144" fill="#6ae4ff" opacity="0.85"/>
+          <circle cx="209" cy="92" r="2.2" fill="#ffffff"/>
+          <circle cx="220" cy="92" r="2.2" fill="#ffffff"/>
+        </g>
+        <!-- Massive Jacked Traps, Shoulders & Biceps (Sleeveless Shirt!) -->
+        <path d="M8 260 L26 168 Q62 128 130 128 Q198 128 234 168 L252 260 Z" fill="url(#jermSkin)" stroke="#1b0e09" stroke-width="3"/>
+        <!-- Huge Bicep Contour Lines -->
+        <path d="M52 178 Q38 208 48 250 M208 178 Q222 208 212 250" fill="none" stroke="#8a563b" stroke-width="3" stroke-linecap="round"/>
+        <!-- Black Sleeveless Muscle Tank / Shirt -->
+        <path d="M62 146 Q94 132 130 132 Q166 132 198 146 L186 260 L74 260 Z" fill="#1e1c1f" stroke="#0b090b" stroke-width="2.8"/>
+        <path d="M98 134 Q130 162 162 134" fill="none" stroke="#c9332b" stroke-width="3.5"/>
+        <!-- Thick Muscular Neck -->
+        <path d="M96 112 L164 112 L174 146 L86 146 Z" fill="url(#jermSkin)"/>
+        <!-- Strong Boss Face -->
+        <path d="M90 76 Q90 36 130 36 Q170 36 170 76 L166 116 Q160 140 130 144 Q100 140 94 116 Z" fill="url(#jermSkin)" stroke="#24130d" stroke-width="2.5"/>
+        <!-- Iconic Red Baseball Cap -->
+        <path d="M82 72 Q84 22 130 20 Q176 22 178 72 Z" fill="url(#jermHat)" stroke="#2b0807" stroke-width="2.6"/>
+        <!-- Curved Red Hat Brim -->
+        <path d="M74 72 Q130 56 188 74 Q132 82 74 72 Z" fill="#c9241e" stroke="#2b0807" stroke-width="2.4"/>
+        <!-- Small Gold Boss Emblem on Cap -->
+        <circle cx="130" cy="46" r="6" fill="#ffd275"/>
+        <!-- Unfazed Confident Boss Eyes & Brows -->
+        <path d="M100 83 L123 86" stroke="#2a221d" stroke-width="4.2" stroke-linecap="round"/>
+        <path d="M160 83 L137 86" stroke="#2a221d" stroke-width="4.2" stroke-linecap="round"/>
+        <ellipse cx="112" cy="93" rx="6.5" ry="3.1" fill="#fff"/>
+        <ellipse cx="148" cy="93" rx="6.5" ry="3.1" fill="#fff"/>
+        <circle cx="113" cy="93" r="2.6" fill="#18120e"/>
+        <circle cx="147" cy="93" r="2.6" fill="#18120e"/>
+        <!-- Nose -->
+        <path d="M130 89 L126 105 L135 106" fill="none" stroke="#7d4a31" stroke-width="2.4" stroke-linecap="round"/>
+        <!-- Small Neatly Trimmed White Beard & Mustache -->
+        <path d="M111 115 Q130 110 149 115 Q144 122 130 120 Q116 122 111 115 Z" fill="#eef1f5" stroke="#9aa3ad" stroke-width="1.2"/>
+        <path d="M106 118 Q112 142 130 147 Q148 142 154 118 Q144 130 130 131 Q116 130 106 118 Z" fill="#f2f5f8" stroke="#9aa3ad" stroke-width="1.6"/>
+        <!-- Calm Boss Smirk -->
+        <path d="M120 124 Q131 128 141 123" fill="none" stroke="#6e3a28" stroke-width="2.4" stroke-linecap="round"/>
+        <!-- Steaming Coffee Mug Held in Foreground -->
+        <g transform="translate(18 184)">
+          <!-- Rising Coffee Steam -->
+          <path d="M18 -4 Q12 -14 20 -24 M30 -6 Q36 -16 28 -26" fill="none" stroke="#fff5e0" stroke-width="2.4" stroke-linecap="round" opacity="0.72"/>
+          <path d="M44 14 Q58 14 58 28 Q58 42 44 42" fill="none" stroke="#e8e2d8" stroke-width="5"/>
+          <rect x="4" y="6" width="42" height="48" rx="6" fill="#f5f0e6" stroke="#1b1512" stroke-width="2.5"/>
+          <rect x="4" y="20" width="42" height="14" fill="#c9241e"/>
+          <text x="25" y="31" font-size="10" font-weight="900" text-anchor="middle" fill="#ffd275">BOSS</text>
+        </g>
+      </svg>
+    `,
+  },
 };
 
-export const FIGHTER_LIST = [FIGHTERS.voss, FIGHTERS.ken, FIGHTERS.shanet, FIGHTERS.harpeeer, FIGHTERS.givan];
+export const FIGHTER_LIST = [
+  FIGHTERS.voss,
+  FIGHTERS.ken,
+  FIGHTERS.shanet,
+  FIGHTERS.harpeeer,
+  FIGHTERS.givan,
+  FIGHTERS.thejerm,
+];

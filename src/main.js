@@ -234,11 +234,13 @@ function renderRosterCards() {
     const card = document.createElement('button');
     card.type = 'button';
     card.className = 'fighter-card';
+    if (fighter.isBoss) card.classList.add('boss-card');
     if (isP1 && isP2) card.classList.add('selected-both');
     else if (isP1) card.classList.add('selected-p1');
     else if (isP2) card.classList.add('selected-p2');
 
     const badges = [];
+    if (fighter.isBoss) badges.push('<span class="pick-pill boss">★ BOSS</span>');
     if (isP1) badges.push('<span class="pick-pill p1">P1</span>');
     if (isP2) badges.push(`<span class="pick-pill p2">${state.is2P ? 'P2' : 'CPU'}</span>`);
 
@@ -337,7 +339,9 @@ function showResultScreen(winnerIdx, winner, loser, wins) {
           ? winner.cashRainsCompleted
           : winner.id === 'givan'
             ? winner.flameWavesFired
-            : winner.vaultsUsed;
+            : winner.id === 'thejerm'
+              ? winner.coffeeSips
+              : winner.vaultsUsed;
   const specialStatLbl =
     winner.id === 'ken'
       ? 'RECHARGES'
@@ -347,7 +351,9 @@ function showResultScreen(winnerIdx, winner, loser, wins) {
           ? 'CASH RAINS'
           : winner.id === 'givan'
             ? 'FLAME WAVES'
-            : 'CRUTCH VAULTS';
+            : winner.id === 'thejerm'
+              ? 'COFFEE SIPS'
+              : 'CRUTCH VAULTS';
 
   resultStats.innerHTML = `
     <div>
