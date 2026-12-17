@@ -898,7 +898,7 @@ export const FIGHTERS = {
     isBoss: true,
     style: 'OP Boss · Spectral Coworker Summoner',
     description:
-      'A massively jacked boss with a small white beard, red hat, and sleeveless shirt who barely moves and never puts down his coffee—summoning ghost coworkers to fight for him.',
+      'A massively jacked, square-jawed boss in a deep teal polo shirt, blue mirrored wraparound shades, swept-back golden-brown hair, and a trimmed goatee—barely moving while summoning ghost coworkers to fight for him.',
     signatureLabel: 'BOSS POWER & POWERPOINT INSTANT K.O.',
     signatureDesc:
       'OP boss HP & poise. Press [R] to sip coffee & charge Boss Power—at 100%, press [T] for a 30-hit PowerPoint Cutscene + Coffee Sip INSTANT K.O.!',
@@ -1002,77 +1002,95 @@ export const FIGHTERS = {
       <svg viewBox="0 0 260 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The Jerm portrait">
         <defs>
           <radialGradient id="jermBg" cx="50%" cy="38%" r="72%">
-            <stop offset="0%" stop-color="#5a1815"/>
-            <stop offset="56%" stop-color="#1d1213"/>
-            <stop offset="100%" stop-color="#090708"/>
+            <stop offset="0%" stop-color="#193b4a"/>
+            <stop offset="56%" stop-color="#141a21"/>
+            <stop offset="100%" stop-color="#08090c"/>
           </radialGradient>
           <linearGradient id="jermSkin" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#f2cab0"/>
-            <stop offset="55%" stop-color="#d49e7c"/>
-            <stop offset="100%" stop-color="#966246"/>
+            <stop offset="0%" stop-color="#ebd0b0"/>
+            <stop offset="60%" stop-color="#dab894"/>
+            <stop offset="100%" stop-color="#b58d68"/>
           </linearGradient>
-          <linearGradient id="jermHat" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#eb342a"/>
-            <stop offset="60%" stop-color="#b81e1a"/>
-            <stop offset="100%" stop-color="#6e0e0d"/>
+          <linearGradient id="jermHair" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#b88332"/>
+            <stop offset="55%" stop-color="#966522"/>
+            <stop offset="100%" stop-color="#6e4614"/>
+          </linearGradient>
+          <linearGradient id="jermPolo" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#116a88"/>
+            <stop offset="60%" stop-color="#0b4e68"/>
+            <stop offset="100%" stop-color="#062f42"/>
+          </linearGradient>
+          <linearGradient id="jermLens" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#2866ff"/>
+            <stop offset="45%" stop-color="#10275e"/>
+            <stop offset="75%" stop-color="#070a14"/>
+            <stop offset="100%" stop-color="#2255e0"/>
           </linearGradient>
           <linearGradient id="jermGhost" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stop-color="#9af2ff" stop-opacity="0.72"/>
-            <stop offset="100%" stop-color="#38b6d9" stop-opacity="0.1"/>
+            <stop offset="0%" stop-color="#9af2ff" stop-opacity="0.7"/>
+            <stop offset="100%" stop-color="#38b6d9" stop-opacity="0.08"/>
           </linearGradient>
         </defs>
         <rect width="260" height="260" fill="url(#jermBg)"/>
         <!-- Boss Golden Aura Rings -->
-        <circle cx="130" cy="112" r="98" fill="none" stroke="#ffd275" stroke-width="2" opacity="0.24"/>
-        <circle cx="130" cy="112" r="118" fill="none" stroke="#e03c31" stroke-width="1.5" opacity="0.18"/>
+        <circle cx="130" cy="112" r="98" fill="none" stroke="#ffd275" stroke-width="2" opacity="0.22"/>
+        <circle cx="130" cy="112" r="118" fill="none" stroke="#3ec5e8" stroke-width="1.5" opacity="0.18"/>
         <!-- Spectral Office Coworker Ghost Looming Behind Right Shoulder -->
-        <g opacity="0.88">
-          <path d="M188 184 Q188 122 214 114 Q240 122 242 184 Q230 174 222 186 Q214 174 204 186 Q196 174 188 184 Z" fill="url(#jermGhost)" stroke="#b6f8ff" stroke-width="1.6"/>
-          <circle cx="215" cy="94" r="17" fill="url(#jermGhost)" stroke="#b6f8ff" stroke-width="1.6"/>
-          <!-- Ghost Coworker Tie -->
-          <polygon points="215,116 210,144 215,152 220,144" fill="#6ae4ff" opacity="0.85"/>
-          <circle cx="209" cy="92" r="2.2" fill="#ffffff"/>
-          <circle cx="220" cy="92" r="2.2" fill="#ffffff"/>
+        <g opacity="0.86">
+          <path d="M192 184 Q192 122 216 114 Q240 122 242 184 Q230 174 222 186 Q214 174 206 186 Q198 174 192 184 Z" fill="url(#jermGhost)" stroke="#b6f8ff" stroke-width="1.5"/>
+          <circle cx="216" cy="94" r="16" fill="url(#jermGhost)" stroke="#b6f8ff" stroke-width="1.5"/>
+          <polygon points="216,115 212,142 216,150 220,142" fill="#6ae4ff" opacity="0.85"/>
+          <circle cx="211" cy="92" r="2" fill="#ffffff"/>
+          <circle cx="221" cy="92" r="2" fill="#ffffff"/>
         </g>
-        <!-- Massive Jacked Traps, Shoulders & Biceps (Sleeveless Shirt!) -->
-        <path d="M8 260 L26 168 Q62 128 130 128 Q198 128 234 168 L252 260 Z" fill="url(#jermSkin)" stroke="#1b0e09" stroke-width="3"/>
-        <!-- Huge Bicep Contour Lines -->
-        <path d="M52 178 Q38 208 48 250 M208 178 Q222 208 212 250" fill="none" stroke="#8a563b" stroke-width="3" stroke-linecap="round"/>
-        <!-- Black Sleeveless Muscle Tank / Shirt -->
-        <path d="M62 146 Q94 132 130 132 Q166 132 198 146 L186 260 L74 260 Z" fill="#1e1c1f" stroke="#0b090b" stroke-width="2.8"/>
-        <path d="M98 134 Q130 162 162 134" fill="none" stroke="#c9332b" stroke-width="3.5"/>
+        <!-- Deep Teal Short-Sleeve Fitted Polo Shirt & Broad Muscular Shoulders -->
+        <path d="M14 260 L34 176 Q74 148 130 148 Q186 148 226 176 L246 260 Z" fill="url(#jermPolo)" stroke="#05212e" stroke-width="3"/>
+        <!-- Polo Collar & Button Placket -->
+        <path d="M78 152 L114 180 L130 164 L146 180 L182 152 Q160 144 130 144 Q100 144 78 152 Z" fill="#0d5b76" stroke="#052533" stroke-width="2.2"/>
+        <path d="M124 166 L136 166 L136 212 L124 212 Z" fill="#083d52" stroke="#052533" stroke-width="1.6"/>
+        <circle cx="130" cy="180" r="2.6" fill="#0e6e8f"/>
+        <circle cx="130" cy="196" r="2.6" fill="#0e6e8f"/>
+        <!-- Muscular Bare Forearms Crossed / Holding Coffee Mug -->
+        <path d="M44 218 Q74 206 130 220 Q186 206 216 218 L210 260 L50 260 Z" fill="url(#jermSkin)" stroke="#3d281a" stroke-width="2.4"/>
         <!-- Thick Muscular Neck -->
-        <path d="M96 112 L164 112 L174 146 L86 146 Z" fill="url(#jermSkin)"/>
-        <!-- Strong Boss Face -->
-        <path d="M90 76 Q90 36 130 36 Q170 36 170 76 L166 116 Q160 140 130 144 Q100 140 94 116 Z" fill="url(#jermSkin)" stroke="#24130d" stroke-width="2.5"/>
-        <!-- Iconic Red Baseball Cap -->
-        <path d="M82 72 Q84 22 130 20 Q176 22 178 72 Z" fill="url(#jermHat)" stroke="#2b0807" stroke-width="2.6"/>
-        <!-- Curved Red Hat Brim -->
-        <path d="M74 72 Q130 56 188 74 Q132 82 74 72 Z" fill="#c9241e" stroke="#2b0807" stroke-width="2.4"/>
-        <!-- Small Gold Boss Emblem on Cap -->
-        <circle cx="130" cy="46" r="6" fill="#ffd275"/>
-        <!-- Unfazed Confident Boss Eyes & Brows -->
-        <path d="M100 83 L123 86" stroke="#2a221d" stroke-width="4.2" stroke-linecap="round"/>
-        <path d="M160 83 L137 86" stroke="#2a221d" stroke-width="4.2" stroke-linecap="round"/>
-        <ellipse cx="112" cy="93" rx="6.5" ry="3.1" fill="#fff"/>
-        <ellipse cx="148" cy="93" rx="6.5" ry="3.1" fill="#fff"/>
-        <circle cx="113" cy="93" r="2.6" fill="#18120e"/>
-        <circle cx="147" cy="93" r="2.6" fill="#18120e"/>
-        <!-- Nose -->
-        <path d="M130 89 L126 105 L135 106" fill="none" stroke="#7d4a31" stroke-width="2.4" stroke-linecap="round"/>
-        <!-- Small Neatly Trimmed White Beard & Mustache -->
-        <path d="M111 115 Q130 110 149 115 Q144 122 130 120 Q116 122 111 115 Z" fill="#eef1f5" stroke="#9aa3ad" stroke-width="1.2"/>
-        <path d="M106 118 Q112 142 130 147 Q148 142 154 118 Q144 130 130 131 Q116 130 106 118 Z" fill="#f2f5f8" stroke="#9aa3ad" stroke-width="1.6"/>
-        <!-- Calm Boss Smirk -->
-        <path d="M120 124 Q131 128 141 123" fill="none" stroke="#6e3a28" stroke-width="2.4" stroke-linecap="round"/>
-        <!-- Steaming Coffee Mug Held in Foreground -->
-        <g transform="translate(18 184)">
-          <!-- Rising Coffee Steam -->
-          <path d="M18 -4 Q12 -14 20 -24 M30 -6 Q36 -16 28 -26" fill="none" stroke="#fff5e0" stroke-width="2.4" stroke-linecap="round" opacity="0.72"/>
-          <path d="M44 14 Q58 14 58 28 Q58 42 44 42" fill="none" stroke="#e8e2d8" stroke-width="5"/>
-          <rect x="4" y="6" width="42" height="48" rx="6" fill="#f5f0e6" stroke="#1b1512" stroke-width="2.5"/>
-          <rect x="4" y="20" width="42" height="14" fill="#c9241e"/>
-          <text x="25" y="31" font-size="10" font-weight="900" text-anchor="middle" fill="#ffd275">BOSS</text>
+        <path d="M90 128 L170 128 L178 164 L82 164 Z" fill="url(#jermSkin)"/>
+        <!-- Ears -->
+        <ellipse cx="80" cy="100" rx="8" ry="15" fill="url(#jermSkin)" stroke="#6e4d34" stroke-width="2"/>
+        <ellipse cx="180" cy="100" rx="8" ry="15" fill="url(#jermSkin)" stroke="#6e4d34" stroke-width="2"/>
+        <!-- Square-Jawed Stern Head -->
+        <path d="M84 54 Q84 30 130 30 Q176 30 176 54 L174 136 Q168 164 130 170 Q92 164 86 136 Z" fill="url(#jermSkin)" stroke="#6b4b32" stroke-width="2.4"/>
+        <!-- Swept-Back Golden-Brown / Dirty-Blond Hair (Short Tapered Sides & Brushed Top) -->
+        <path d="M80 86 L80 48 Q84 22 130 20 Q176 22 180 48 L180 86 L172 78 L170 50 Q152 44 130 46 Q108 44 90 50 L88 78 Z" fill="url(#jermHair)" stroke="#4f310d" stroke-width="2.2"/>
+        <!-- Combed Hair Texture Lines -->
+        <path d="M94 34 Q130 28 166 34 M98 42 Q130 36 162 42" fill="none" stroke="#cf9a44" stroke-width="2" opacity="0.65" stroke-linecap="round"/>
+        <!-- Furrowed Golden-Brown Eyebrows Peeking Above Shades -->
+        <path d="M97 79 Q112 73 125 81" fill="none" stroke="#966522" stroke-width="4.5" stroke-linecap="round"/>
+        <path d="M163 79 Q148 73 135 81" fill="none" stroke="#966522" stroke-width="4.5" stroke-linecap="round"/>
+        <!-- Hint of Stern White Eyes Peeking Just Above Lenses -->
+        <path d="M98 84 Q112 79 124 85" fill="#ffffff" opacity="0.9"/>
+        <path d="M162 84 Q148 79 136 85" fill="#ffffff" opacity="0.9"/>
+        <!-- Sleek Sporty Wraparound Black & Cobalt-Blue Mirrored Sunglasses -->
+        <path d="M78 82 L86 80 L94 86 Q112 82 130 88 Q148 82 166 86 L174 80 L182 82 L175 95 L168 102 Q150 112 135 104 L130 98 L125 104 Q110 112 92 102 L85 95 Z" fill="#0d0e12" stroke="#040507" stroke-width="2"/>
+        <!-- Reflective Blue Mirrored Lenses -->
+        <path d="M90 90 Q110 85 125 91 Q122 104 104 104 Q92 102 90 90 Z" fill="url(#jermLens)"/>
+        <path d="M170 90 Q150 85 135 91 Q138 104 156 104 Q168 102 170 90 Z" fill="url(#jermLens)"/>
+        <!-- Crisp Blue Lens Glints -->
+        <path d="M94 94 L106 89 L110 92 L97 98 Z" fill="#6eb2ff" opacity="0.72"/>
+        <path d="M148 96 L162 89 L166 93 L152 100 Z" fill="#6eb2ff" opacity="0.72"/>
+        <!-- Nose & Stern Frown -->
+        <path d="M123 114 Q130 118 137 114" fill="none" stroke="#6e4b32" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M122 132 Q130 129 138 133" fill="none" stroke="#362216" stroke-width="2.6" stroke-linecap="round"/>
+        <!-- Tiny Soul Patch + Trimmed Sandy-Brown Chin Goatee -->
+        <polygon points="124,142 136,142 130,148" fill="#966522"/>
+        <path d="M104 148 Q118 158 130 158 Q142 158 156 148 Q152 166 130 172 Q108 166 104 148 Z" fill="url(#jermHair)" stroke="#5c3a10" stroke-width="1.4"/>
+        <!-- Steaming Ceramic Boss Coffee Mug Held in Foreground -->
+        <g transform="translate(14 186)">
+          <path d="M16 -4 Q11 -13 18 -22 M27 -6 Q32 -15 25 -24" fill="none" stroke="#fff5e0" stroke-width="2.2" stroke-linecap="round" opacity="0.72"/>
+          <path d="M40 14 Q52 14 52 26 Q52 38 40 38" fill="none" stroke="#e8e2d8" stroke-width="4.5"/>
+          <rect x="4" y="6" width="38" height="44" rx="5" fill="#f5f0e6" stroke="#1b1512" stroke-width="2.4"/>
+          <rect x="4" y="19" width="38" height="12" fill="#0d5b76"/>
+          <text x="23" y="29" font-size="9" font-weight="900" text-anchor="middle" fill="#ffd275">BOSS</text>
         </g>
       </svg>
     `,

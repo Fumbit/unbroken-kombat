@@ -57,7 +57,7 @@ A 90s arcade-style 2D browser fighting game built with HTML5 Canvas, Vanilla CSS
   - **Tech (`R` / `Space`):** Reforge Blade at either Arena Blacksmith Forge
 
 ### THE JERM — *The Final Boss* (OP Boss)
-- **Style:** Massively jacked boss with a small white beard, red hat, and sleeveless shirt who barely moves and always holds a steaming coffee mug—summoning spectral coworkers to do all his fighting
+- **Style:** Massively jacked, square-jawed boss in a deep teal polo shirt, blue mirrored wraparound shades, swept-back golden-brown hair, and a trimmed goatee who barely moves and always holds a steaming coffee mug—summoning spectral coworkers to do all his fighting
 - **Signature Mechanic:** **Boss Power & PowerPoint Instant K.O.** — Features massive Boss HP (`1420`) and light-hit **Boss Poise**. Press **`R` / `Space`** to calmly sip coffee (+40% Boss Power & +50 HP). At 100% Boss Power, press **`T`** to launch **Quarterly Review**: a full-screen 30-hit spectral coworker combo in front of rotating corporate PowerPoint slides, ending with a calm **Coffee Sip** that **Instant K.O.s** the opponent!
 - **Moveset:**
   - **Light (`F`):** Intern Ghost Rush — summons a spectral coworker dashing forward with a clipboard strike

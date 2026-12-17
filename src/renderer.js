@@ -1794,7 +1794,7 @@ export class KombatRenderer {
     }
   }
 
-  // --- THE JERM: THE FINAL BOSS (Super Buffed, Small White Beard, Red Hat, Sleeveless Shirt, Steaming Coffee Mug) ---
+  // --- THE JERM: THE FINAL BOSS (Square-Jawed Jacked Boss, Deep Teal Polo, Blue Wraparound Shades, Golden-Brown Swept Hair & Goatee, Coffee Mug) ---
   _drawTheJermArticulated(ctx, f, isGhost) {
     const t = f.animTime;
     const isAttack = f.state === 'attack' && f.currentMove;
@@ -1847,126 +1847,161 @@ export class KombatRenderer {
 
     const hipX = 0;
     const hipY = torsoY + 52;
-    const skin = isGhost ? '#ffd275' : '#dba886';
-    const shirt = isGhost ? '#c9332b' : '#1f1d21';
-    const pants = isGhost ? '#7a201d' : '#1b1d24';
+    const skin = isGhost ? '#ffd275' : '#e2c29d';
+    const polo = isGhost ? '#2ca8cc' : '#0c5c78';
+    const poloDark = isGhost ? '#1c6d87' : '#083f54';
+    const hair = isGhost ? '#ffd275' : '#9c6822';
+    const khaki = isGhost ? '#b59d74' : '#a8926e';
 
-    // 1. Massive Legs
-    this._drawLimb(ctx, hipX - 12, hipY, kneeBack.x, kneeBack.y, backFoot.x, backFoot.y, pants, '#141110', 24, 19);
-    this._drawLimb(ctx, hipX + 12, hipY, kneeFront.x, kneeFront.y, frontFoot.x, frontFoot.y, '#242730', '#181413', 25, 20);
+    // 1. Sturdy Khaki Chinos & Dark Dress-Casual Shoes
+    this._drawLimb(ctx, hipX - 12, hipY, kneeBack.x, kneeBack.y, backFoot.x, backFoot.y, '#947e5c', '#261a12', 24, 19);
+    this._drawLimb(ctx, hipX + 12, hipY, kneeFront.x, kneeFront.y, frontFoot.x, frontFoot.y, khaki, '#2e2017', 25, 20);
 
-    // 2. Back Massive Bare Muscular Arm (gestures lazily to summon ghost coworkers)
+    // 2. Back Muscular Arm in Fitted Teal Polo Sleeve
     const bShX = hipX - 24;
     const bShY = torsoY - 12;
-    this._drawJermMuscleArm(ctx, bShX, bShY, commandHand.x, commandHand.y, skin, isGhost);
+    this._drawJermMuscleArm(ctx, bShX, bShY, commandHand.x, commandHand.y, skin, poloDark, isGhost);
 
-    // 3. Super-Buffed Broad Torso in Sleeveless Shirt!
+    // 3. Super-Buffed Broad Torso in Deep Teal Collared Polo Shirt!
     ctx.save();
     ctx.translate(hipX, hipY);
     ctx.rotate(torsoTilt);
 
-    // Huge V-taper chest & shoulders
-    ctx.fillStyle = shirt;
-    ctx.strokeStyle = '#0a0809';
+    // Broad fitted deep teal polo torso
+    ctx.fillStyle = polo;
+    ctx.strokeStyle = '#051d26';
     ctx.lineWidth = 2.8;
     ctx.beginPath();
-    ctx.moveTo(-26, 8);
-    ctx.lineTo(-36, -66);
-    ctx.lineTo(36, -66);
-    ctx.lineTo(26, 8);
+    ctx.moveTo(-27, 8);
+    ctx.lineTo(-37, -64);
+    ctx.lineTo(37, -64);
+    ctx.lineTo(27, 8);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // Sleeveless armhole cut-outs showing huge muscular deltoids & crimson collar trim
-    ctx.fillStyle = skin;
+    // Crisp Folded Polo Collar & Button Placket
+    ctx.fillStyle = poloDark;
     ctx.beginPath();
-    ctx.arc(-32, -52, 13, 0, Math.PI * 2);
-    ctx.arc(32, -52, 13, 0, Math.PI * 2);
+    ctx.moveTo(-18, -64);
+    ctx.lineTo(4, -50);
+    ctx.lineTo(22, -64);
+    ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = '#c9332b';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(-14, -64);
-    ctx.quadraticCurveTo(2, -50, 18, -64);
     ctx.stroke();
+    ctx.fillRect(0, -52, 8, 22);
 
-    // Subtle chest definition & belt
-    ctx.fillStyle = '#141110';
+    // Dark Leather Belt & Brass Buckle
+    ctx.fillStyle = '#241811';
     ctx.fillRect(-27, -2, 54, 10);
-    ctx.fillStyle = '#ffd275';
-    ctx.fillRect(-4, -1, 14, 8);
+    ctx.fillStyle = '#d6a452';
+    ctx.fillRect(-2, -1, 13, 8);
 
-    // Thick Muscular Neck & Strong Head
+    // Thick Muscular Neck
     ctx.fillStyle = skin;
-    ctx.fillRect(-10, -76, 22, 14);
-    ctx.strokeStyle = '#24130d';
-    ctx.lineWidth = 2.4;
+    ctx.fillRect(-11, -76, 24, 15);
+
+    // Strong Square-Jawed Head (distinctive flat-sided angular jaw!)
+    ctx.fillStyle = skin;
+    ctx.strokeStyle = '#5c412a';
+    ctx.lineWidth = 2.3;
     ctx.beginPath();
-    ctx.arc(3, -84, 18, 0, Math.PI * 2);
+    ctx.roundRect(-14, -108, 34, 44, [10, 10, 8, 8]);
     ctx.fill();
     ctx.stroke();
 
-    // Small Crisp White Beard & White Mustache!
-    ctx.fillStyle = isGhost ? '#ffffff' : '#f2f5f8';
-    ctx.strokeStyle = '#8b949e';
-    ctx.lineWidth = 1.4;
+    // Swept-Back Golden-Brown / Dirty-Blond Hair!
+    ctx.fillStyle = hair;
+    ctx.strokeStyle = '#4f310d';
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(4, -77);
-    ctx.quadraticCurveTo(18, -76, 21, -72);
-    ctx.quadraticCurveTo(20, -61, 8, -61);
-    ctx.quadraticCurveTo(2, -64, 4, -77);
+    ctx.moveTo(-16, -88);
+    ctx.lineTo(-16, -106);
+    ctx.quadraticCurveTo(2, -118, 20, -106);
+    ctx.lineTo(20, -96);
+    ctx.quadraticCurveTo(6, -101, -6, -96);
+    ctx.lineTo(-8, -84);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // Calm Unfazed Boss Eye & Brow
+    // Furrowed Golden-Brown Eyebrow Peeking Above Shades
     if (!isGhost) {
-      ctx.strokeStyle = '#29201c';
-      ctx.lineWidth = 3.2;
+      ctx.strokeStyle = '#8c5c1c';
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(7, -89);
-      ctx.lineTo(18, -87.5);
+      ctx.moveTo(4, -96);
+      ctx.lineTo(18, -94);
       ctx.stroke();
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(10, -86, 6, 3);
-      ctx.fillStyle = '#14100e';
-      ctx.fillRect(13, -86, 3, 3);
     }
 
-    // Iconic Bright Red Baseball Hat with Curved Brim!
-    ctx.fillStyle = isGhost ? '#ff5442' : '#d42622';
-    ctx.strokeStyle = '#2b0807';
-    ctx.lineWidth = 2.4;
+    // Iconic Wraparound Black & Reflective Cobalt-Blue Sport Sunglasses!
+    ctx.fillStyle = '#0a0c12';
+    ctx.strokeStyle = '#040508';
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.arc(2, -91, 19, Math.PI, 0);
+    // Side arm temple wrapping back to ear + angled front sport visor
+    ctx.moveTo(-11, -91);
+    ctx.lineTo(2, -92);
+    ctx.lineTo(23, -90);
+    ctx.lineTo(21, -81);
+    ctx.quadraticCurveTo(10, -79, 2, -83);
+    ctx.lineTo(-11, -87);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    // Forward Red Hat Brim
-    ctx.fillStyle = isGhost ? '#ff5442' : '#b81d19';
-    ctx.beginPath();
-    ctx.moveTo(-14, -91);
-    ctx.lineTo(31, -90);
-    ctx.lineTo(27, -85);
-    ctx.lineTo(-14, -88);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    // Tiny Gold Boss Dot on Red Cap
+
+    // Reflective Cobalt-Blue Lens Sheen
     if (!isGhost) {
-      ctx.fillStyle = '#ffd275';
+      const lensGrad = ctx.createLinearGradient(3, -91, 21, -81);
+      lensGrad.addColorStop(0, '#3884ff');
+      lensGrad.addColorStop(0.55, '#12307a');
+      lensGrad.addColorStop(1, '#2a64e8');
+      ctx.fillStyle = lensGrad;
       ctx.beginPath();
-      ctx.arc(10, -98, 3, 0, Math.PI * 2);
+      ctx.moveTo(4, -90.5);
+      ctx.lineTo(21, -89);
+      ctx.lineTo(19, -82.5);
+      ctx.lineTo(4, -84);
+      ctx.closePath();
       ctx.fill();
+      // Specular highlight slash
+      ctx.strokeStyle = '#99ccff';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(8, -89);
+      ctx.lineTo(15, -83.5);
+      ctx.stroke();
     }
+
+    // Stern Frown, Tiny Soul Patch & Trimmed Golden-Brown Chin Goatee!
+    if (!isGhost) {
+      ctx.strokeStyle = '#4a2e1d';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(9, -74);
+      ctx.lineTo(16, -73);
+      ctx.stroke();
+    }
+    ctx.fillStyle = hair;
+    ctx.strokeStyle = '#5c3a10';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(3, -68);
+    ctx.quadraticCurveTo(12, -65, 19, -68);
+    ctx.quadraticCurveTo(18, -59, 10, -59);
+    ctx.quadraticCurveTo(3, -60, 3, -68);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
 
     ctx.restore(); // end torso/head
 
-    // 4. Front Massive Bare Muscular Arm holding his Steaming Coffee Mug!
+    // 4. Front Massive Muscular Arm (with tight teal polo sleeve) holding his Steaming Coffee Mug!
     const fShX = hipX + Math.sin(torsoTilt) * 52 + 24;
     const fShY = hipY - Math.cos(torsoTilt) * 52;
-    this._drawJermMuscleArm(ctx, fShX, fShY, coffeeHand.x, coffeeHand.y, skin, isGhost);
+    this._drawJermMuscleArm(ctx, fShX, fShY, coffeeHand.x, coffeeHand.y, skin, polo, isGhost);
 
     // 5. Steaming Ceramic Boss Coffee Mug!
     if (!isGhost) {
@@ -1987,8 +2022,8 @@ export class KombatRenderer {
       ctx.lineWidth = 2;
       ctx.fillRect(-8, -11, 18, 22);
       ctx.strokeRect(-8, -11, 18, 22);
-      // Red Boss Stripe on Mug
-      ctx.fillStyle = '#c9241e';
+      // Deep Teal Boss Stripe on Mug
+      ctx.fillStyle = '#0c5c78';
       ctx.fillRect(-8, -3, 18, 6);
 
       // Animated Rising Hot Coffee Steam Wisps
@@ -2007,7 +2042,7 @@ export class KombatRenderer {
     }
   }
 
-  _drawJermMuscleArm(ctx, sx, sy, hx, hy, skin, isGhost) {
+  _drawJermMuscleArm(ctx, sx, sy, hx, hy, skin, sleeveColor, isGhost) {
     ctx.save();
     const mx = (sx + hx) / 2 + 5;
     const my = (sy + hy) / 2 + 8;
@@ -2032,19 +2067,27 @@ export class KombatRenderer {
     ctx.lineTo(hx, hy);
     ctx.stroke();
 
-    // Bicep highlight curve
+    // Fitted Short Polo Sleeve hugging top of shoulder/bicep
+    ctx.strokeStyle = sleeveColor;
+    ctx.lineWidth = 21;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(sx + (mx - sx) * 0.52, sy + (my - sy) * 0.52);
+    ctx.stroke();
+
+    // Forearm highlight curve
     if (!isGhost) {
-      ctx.strokeStyle = '#f2ceb6';
-      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#f5dfc2';
+      ctx.lineWidth = 3.5;
       ctx.beginPath();
-      ctx.moveTo(sx + 2, sy + 2);
-      ctx.lineTo(mx - 2, my - 4);
+      ctx.moveTo(mx + 1, my - 2);
+      ctx.lineTo(hx - 4, hy - 3);
       ctx.stroke();
     }
 
     // Fist/Hand
     ctx.fillStyle = skin;
-    ctx.strokeStyle = '#1b0f0a';
+    ctx.strokeStyle = '#3d281a';
     ctx.lineWidth = 2.2;
     ctx.beginPath();
     ctx.arc(hx, hy, 10.5, 0, Math.PI * 2);
